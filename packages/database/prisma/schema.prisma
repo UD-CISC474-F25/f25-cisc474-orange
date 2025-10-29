@@ -17,4 +17,15 @@ model User {
   name          String?
   email         String?   @unique
   emailVerified DateTime?
+  authentications Authentication[]
+}
+
+model Authentication {
+  id         String @id @default(uuid())
+  userId     String
+  provider   String
+  providerId String
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([provider, providerId])
 }
