@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import LogoutButton from '../components/LoginButton'
+import LogoutButton from '../components/LogoutButton'
 import { useAuth0 } from '@auth0/auth0-react';
 
 export const Route = createFileRoute('/home')({
