@@ -3,11 +3,17 @@ import {
   Get,
   UnauthorizedException,
   UseGuards,
+  Patch,
+  Body,
+  Param,
+  Post,
+  Delete,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import { JwtUser } from 'src/auth/jwt.strategy';
 import { AuthGuard } from '@nestjs/passport';
+import { UserCreateIn, UserUpdateIn } from "@repo/api/users";
 
 @Controller('users')
 export class UsersController {
@@ -34,18 +40,42 @@ export class UsersController {
     };
   }
 
-  @Get()
-  findAll() {
-    return this.usersService.findAll();
-  }
+@UseGuards(AuthGuard('jwt'))
+    @Patch('me')
+    async updateMe(@CurrentUser() auth: JwtUser, @Body() updateUserDto: UserUpdateIn) {
+        if (!auth || !auth.userId) {
+            throw new UnauthorizedException();
+        }
+        return this.usersService.updateUserById(auth.userId, updateUserDto);
+    }
 
-  @Get(':id')
-  findOne(id: string) {
-    return this.usersService.findOne(id);
-  }
+    @UseGuards(AuthGuard('jwt'))
+    @Get()
+    findAll() {
+        return this.usersService.findAll();
+    }
 
-  @Get('by-email/:email')
-  findByEmail(email: string) {
-    return this.usersService.findByEmail(email);
-  }
+    @UseGuards(AuthGuard('jwt'))
+    @Get(':id')
+    findOne(@Param('id') id: string) {
+        return this.usersService.findOne(id);
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Post()
+    createUser(@Body() createUserDto: UserCreateIn) {
+        return this.usersService.createUser(createUserDto);
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Patch(':id')
+    updateUserById(@Param('id') id: string, @Body() updateUserDto: UserUpdateIn) {
+        return this.usersService.updateUserById(id, updateUserDto);
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Delete(':id')
+    deleteUserById(@Param('id') id: string) {
+        return this.usersService.deleteUserById(id);
+    }
 }
