@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { UserCreateIn, UserUpdateIn } from "@repo/api/users"
+import { UserCreateIn, UserUpdateIn } from '../../../../packages/api/src/users';
 import { HttpException } from '@nestjs/common/exceptions/http.exception';
 
 @Injectable()

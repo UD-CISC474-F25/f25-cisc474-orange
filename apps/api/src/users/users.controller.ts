@@ -13,7 +13,7 @@ import { UsersService } from './users.service';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import { JwtUser } from 'src/auth/jwt.strategy';
 import { AuthGuard } from '@nestjs/passport';
-import { UserCreateIn, UserUpdateIn } from "@repo/api/users";
+import { UserCreateIn, UserUpdateIn } from '../../../../packages/api/src/users';
 
 @Controller('users')
 export class UsersController {
