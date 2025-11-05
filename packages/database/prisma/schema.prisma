@@ -13,24 +13,104 @@ generator client {
 }
 
 model User {
-  id              String           @id @default(cuid())
-  name            String?
-  email           String?          @unique
-  emailVerified   DateTime?
-  image           String?
-  university      String?
-  major           String?
-  year            Int?
-  bio             String?
-  authentications Authentication[]
+  id               Int              @id @default(autoincrement())
+  name             String?
+  email            String?          @unique
+  emailVerified    DateTime?
+  image            String?
+  bio              String?
+  authentications  Authentication[]
+  classes          UserClass[]
+  availabilities   Availability[]
+  likesSent        Like[]           @relation("likesSent")
+  likesReceived    Like[]           @relation("likesReceived")
+  matchesInitiated Match[]          @relation("initiatedMatches")
+  matchesReceived  Match[]          @relation("receivedMatches")
+  messagesSent     Message[]        @relation("sentMessages")
+  messagesReceived Message[]        @relation("receivedMessages")
 }
 
 model Authentication {
   id         String @id @default(uuid())
-  userId     String
+  userId     Int
   provider   String
   providerId String
   user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([provider, providerId])
+}
+
+model Class {
+  id    Int         @id @default(autoincrement())
+  code  String
+  title String
+  users UserClass[]
+  likes  Like[]
+  matches Match[]
+}
+
+model UserClass {
+  id      Int   @id @default(autoincrement())
+  userId  Int
+  classId Int
+  user    User  @relation(fields: [userId], references: [id])
+  class   Class @relation(fields: [classId], references: [id])
+
+  @@unique([userId, classId])
+  @@index([classId])
+}
+
+model Availability {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  dayOfWeek String     
+  startTime String     
+  endTime   String     
+  user      User       @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Like {
+  id          Int      @id @default(autoincrement())
+  fromUserId  Int
+  toUserId    Int
+  classId     Int      
+  createdAt   DateTime @default(now())
+
+  fromUser    User     @relation("likesSent", fields: [fromUserId], references: [id])
+  toUser      User     @relation("likesReceived", fields: [toUserId], references: [id])
+  class       Class    @relation(fields: [classId], references: [id])
+
+  @@unique([fromUserId, toUserId, classId])
+  @@index([toUserId])
+}
+
+model Match {
+  id            Int       @id @default(autoincrement())
+  initiatorId   Int
+  receiverId    Int
+  classId       Int
+  createdAt     DateTime  @default(now())
+
+  initiator     User      @relation("initiatedMatches", fields: [initiatorId], references: [id])
+  receiver      User      @relation("receivedMatches", fields: [receiverId], references: [id])
+  class         Class     @relation(fields: [classId], references: [id])
+  messages      Message[]
+
+  @@unique([initiatorId, receiverId, classId])
+  @@index([classId])
+}
+
+model Message {
+  id         Int       @id @default(autoincrement())
+  matchId    Int
+  senderId   Int
+  receiverId Int
+  content    String
+  sentAt     DateTime  @default(now())
+
+  match      Match     @relation(fields: [matchId], references: [id])
+  sender     User      @relation("sentMessages", fields: [senderId], references: [id])
+  receiver   User      @relation("receivedMessages", fields: [receiverId], references: [id])
 }
