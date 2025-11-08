@@ -7,16 +7,24 @@ import { HttpException } from '@nestjs/common/exceptions/http.exception';
 export class UsersService {
   constructor(private prisma: PrismaService) { }
 
+  async findOrCreateByEmail(email: string, data: UserCreateIn) {
+    let user = await this.findByEmail(email);
+    if (!user) {
+      user = await this.createUser(data);
+    }
+    return user;
+  }
+
   findAll() {
     return this.prisma.user.findMany();
   }
-
+  
   findOne(id: string) {
-    return this.prisma.user.findFirst({ where: { id } });
+    return this.prisma.user.findUnique({ where: { id } });
   }
 
   findByEmail(email: string) {
-    return this.prisma.user.findFirst({ where: { email } });
+    return this.prisma.user.findUnique({ where: { email } });
   }
 
   createUser(userData: UserCreateIn) {

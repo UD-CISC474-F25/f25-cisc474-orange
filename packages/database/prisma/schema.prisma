@@ -13,26 +13,26 @@ generator client {
 }
 
 model User {
-  id               Int              @id @default(autoincrement())
+  id               String              @id @default(uuid())
   name             String?
-  email            String?          @unique
+  email            String?             @unique
   emailVerified    DateTime?
   image            String?
   bio              String?
   authentications  Authentication[]
   classes          UserClass[]
   availabilities   Availability[]
-  likesSent        Like[]           @relation("likesSent")
-  likesReceived    Like[]           @relation("likesReceived")
-  matchesInitiated Match[]          @relation("initiatedMatches")
-  matchesReceived  Match[]          @relation("receivedMatches")
-  messagesSent     Message[]        @relation("sentMessages")
-  messagesReceived Message[]        @relation("receivedMessages")
+  likesSent        Like[]              @relation("likesSent")
+  likesReceived    Like[]              @relation("likesReceived")
+  matchesInitiated Match[]             @relation("initiatedMatches")
+  matchesReceived  Match[]             @relation("receivedMatches")
+  messagesSent     Message[]           @relation("sentMessages")
+  messagesReceived Message[]           @relation("receivedMessages")
 }
 
 model Authentication {
   id         String @id @default(uuid())
-  userId     Int
+  userId     String
   provider   String
   providerId String
   user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -41,17 +41,17 @@ model Authentication {
 }
 
 model Class {
-  id    Int         @id @default(autoincrement())
-  code  String
-  title String
-  users UserClass[]
-  likes  Like[]
+  id      Int      @id @default(autoincrement())
+  code    String
+  title   String
+  users   UserClass[]
+  likes   Like[]
   matches Match[]
 }
 
 model UserClass {
   id      Int   @id @default(autoincrement())
-  userId  Int
+  userId  String
   classId Int
   user    User  @relation(fields: [userId], references: [id])
   class   Class @relation(fields: [classId], references: [id])
@@ -62,7 +62,7 @@ model UserClass {
 
 model Availability {
   id        Int       @id @default(autoincrement())
-  userId    Int
+  userId    String
   dayOfWeek String     
   startTime String     
   endTime   String     
@@ -73,8 +73,8 @@ model Availability {
 
 model Like {
   id          Int      @id @default(autoincrement())
-  fromUserId  Int
-  toUserId    Int
+  fromUserId  String
+  toUserId    String
   classId     Int      
   createdAt   DateTime @default(now())
 
@@ -88,8 +88,8 @@ model Like {
 
 model Match {
   id            Int       @id @default(autoincrement())
-  initiatorId   Int
-  receiverId    Int
+  initiatorId   String
+  receiverId    String
   classId       Int
   createdAt     DateTime  @default(now())
 
@@ -105,8 +105,8 @@ model Match {
 model Message {
   id         Int       @id @default(autoincrement())
   matchId    Int
-  senderId   Int
-  receiverId Int
+  senderId   String
+  receiverId String
   content    String
   sentAt     DateTime  @default(now())
 
