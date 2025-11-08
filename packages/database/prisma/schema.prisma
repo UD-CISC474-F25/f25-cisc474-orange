@@ -72,7 +72,7 @@ model Availability {
 }
 
 model Like {
-  id      String @id @default(cuid())
+  id         String   @id @default(cuid())
   fromUserId String
   toUserId   String
   classId    String
@@ -87,7 +87,7 @@ model Like {
 }
 
 model Match {
-  id          String @id @default(cuid())
+  id          String   @id @default(cuid())
   initiatorId String
   receiverId  String
   classId     String
@@ -103,7 +103,7 @@ model Match {
 }
 
 model Message {
-  id         String @id @default(cuid())
+  id         String   @id @default(cuid())
   matchId    String
   senderId   String
   receiverId String
