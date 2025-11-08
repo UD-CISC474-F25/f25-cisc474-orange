@@ -34,9 +34,11 @@
   },
   "dependencies": {
     "@auth0/auth0-react": "^2.8.0",
+    "@faker-js/faker": "^10.1.0",
     "@nestjs/jwt": "^11.0.1",
     "@nestjs/passport": "^11.0.5",
-    "@prisma/client": "latest",
+    "@prisma/client": "^6.19.0",
+    "faker": "^6.6.6",
     "jwks-rsa": "^3.2.0",
     "passport": "^0.7.0",
     "passport-auth0": "^1.4.4",
