@@ -68,4 +68,5 @@ pnpm-debug.log*
 
 
 server/dist
-public/dist
+public/distnode_modules/
+node_modules/

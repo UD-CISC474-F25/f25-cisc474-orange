@@ -1,17 +1,21 @@
 import { createFileRoute } from '@tanstack/react-router';
-import LogoutButton from '../components/LogoutButton';
 import { useAuth0 } from '@auth0/auth0-react';
+import { useCurrentUser } from "/Users/yugandharashinde/fallcisc474/f25-cisc474-orange/apps/web-start/src/integrations/api.ts"
+import LogoutButton from '../components/LogoutButton';
 import { useApiMutation } from '../integrations/api';
 import { UserCreateIn, UserOut } from '../../../../packages/api/src/users';
+
 
 export const Route = createFileRoute('/home')({
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const { user, isAuthenticated, isLoading } = useAuth0();
+  const { user, isAuthenticated, isLoading:isAuthLoading } = useAuth0();
+  const { data: backendUser, showLoading } = useCurrentUser();
 
-  if (isLoading) {
+
+  if (isAuthLoading|| showLoading) {
     return (
       <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>

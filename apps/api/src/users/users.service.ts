@@ -8,6 +8,7 @@ export class UsersService {
   constructor(private prisma: PrismaService) { }
 
   async findOrCreateByEmail(email: string, data: UserCreateIn) {
+    // checks if user exists, if not creates it
     let user = await this.findByEmail(email);
     if (!user) {
       user = await this.createUser(data);
