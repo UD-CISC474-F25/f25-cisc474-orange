@@ -2,125 +2,128 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useAuth0 } from '@auth0/auth0-react';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useApiMutation, useCurrentUser } from '../integrations/api';
+import { useCreateProfile, useCurrentUser,useUpdateUser, } from '../integrations/api';
 import type { UserOut, UserUpdateIn } from '@repo/api';
+import LogoutButton  from '/Users/yugandharashinde/fallcisc474/f25-cisc474-orange/apps/web-start/src/components/LogoutButton.tsx';
 
 export const Route = createFileRoute('/profile')({
   component: RouteComponent,
 })
 
 function RouteComponent() {
-  const { data: currentUser } = useCurrentUser();
-  const [newName, setNewName] = useState('');
-  const [newEmail, setNetEmail] = useState('');
-  const [newBio, setNewBio] = useState('');
-  const [newUniversity, setNewUniversity] = useState('');
-  const [newMajor, setNewMajor] = useState('');
-  const [newYear, setNewYear] = useState<number | null>(null);
+  const { data: currentUser, isLoading: showLoading, refetch } = useCurrentUser();
+  const updateUser = useUpdateUser();
+  const createProfile = useCreateProfile();
 
-
-  const queryClient = useQueryClient();
-
-
-  const mutation = useApiMutation<UserUpdateIn, UserOut>({
-    endpoint: (variables) => ({
-      path: '/users/me',
-      method: 'POST',
-    }),
-    invalidateKeys: [['users', 'me']],
+  const [formData, setFormData] = useState<UserUpdateIn>({
+    name: '',
+    email: '',
+    university: '',
+    major: '',
+    year: undefined,
+    bio: '',
   });
 
+  useEffect(() => {
+    if (currentUser) {
+      setFormData({
+        name: currentUser.name || '',
+        email: currentUser.email || '',
+        university: currentUser.university || '',
+        major: currentUser.major || '',
+        year: currentUser.year || undefined,
+        bio: currentUser.bio || '',
+      });
+    }
+  }, [currentUser]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (currentUser) {
+        await updateUser.mutateAsync(formData);
+      } else {
+        await createProfile.mutateAsync(formData);
+      }
+      await refetch(); // ensures currentUser updates
+      alert('Profile saved successfully!');
+    } catch (err) {
+      console.error(err);
+      alert('Failed to save profile');
+    }
+  };
+
+
+  
+if (showLoading) {
+  return <div>Loading profile...</div>;
+}
+
   return (
-    <div>
-      <header>
-        <h1>Create Profile</h1>
-      </header>
-      {mutation.isPending ? (
-        <div>Creating Profile...</div>
-      ) : (
-        <>
-          {mutation.isError ? (
-            <div>Error creating profile: {mutation.error.message}</div>
-          ) : null}
-          {mutation.isSuccess ? (
-            <div> Profile created successfully! ID: {mutation.data.id}</div>
-          ) : null}
-          <hr></hr>
-          <div>
-            <input
-              type="text"
-              placeholder="Name"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-            />
-          </div>
-          <div>
-            <input
-              type="text"
-              placeholder="Email"
-              value={newEmail}
-              onChange={(e) => setNetEmail(e.target.value)}
-            />
-          </div>
-          <div>
-            <input
-              type="text"
-              placeholder="Bio"
-              value={newBio}
-              onChange={(e) => setNewBio(e.target.value)}
-            />
-          </div>
-          <div>
-            <input
-              type="text"
-              placeholder="University"
-              value={newUniversity}
-              onChange={(e) => setNewUniversity(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <input
-              type="text"
-              placeholder="Major"
-              value={newMajor}
-              onChange={(e) => setNewMajor(e.target.value)}
-            />
-          <div>
-            <input
-              type="number"
-              placeholder="Year"
-              value={newYear !== null ? newYear : ''}
-              onChange={(e) => setNewYear(e.target.value ? parseInt(e.target.value) : null)}
-            />
-          </div>
-
-          <div>
-            <button
-              onClick={() => {
-                mutation.mutate({
-                  name: newName,
-                  email: newEmail,
-                  bio: newBio,
-                  university: newUniversity,
-                  major: newMajor,
-                  year: newYear,
-                });
-              }}
-            >
-              Create Profile
-            </button>
-          </div>
-          <hr></hr>
-          <div>
-            <a href="/home">Back to Home</a>
-          </div>
-          
+    <div className="profile-page">
+      <h1>{currentUser ? 'Edit Your Profile' : 'Create Your Profile'}</h1>
       
-    </div>
-        </>
+      {/* Display current profile info above the form */}
+      {currentUser && (
+        <div className="profile-display">
+          <p><strong>Name:</strong> {currentUser.name || '—'}</p>
+          <p><strong>Email:</strong> {currentUser.email || '—'}</p>
+          <p><strong>University:</strong> {currentUser.university || '—'}</p>
+          <p><strong>Major:</strong> {currentUser.major || '—'}</p>
+          <p><strong>Year:</strong> {currentUser.year || '—'}</p>
+          <p><strong>Bio:</strong> {currentUser.bio || '—'}</p>
+        </div>
       )}
+
+      <form onSubmit={handleSubmit} style={{ marginTop: '1rem' }}>
+        <input
+          name="name"
+          value={formData.name ||''}
+          onChange={handleChange}
+          placeholder="Name"
+        />
+        <input
+          name="email"
+          value={formData.email ||''}
+          onChange={handleChange}
+          placeholder="Email"
+        />
+        <input
+          name="university"
+          value={formData.university || ''}
+          onChange={handleChange}
+          placeholder="University"
+        />
+        <input
+          name="major"
+          value={formData.major || ''}
+          onChange={handleChange}
+          placeholder="Major"
+        />
+        <input
+          name="year"
+          type="number"
+          value={formData.year || ''}
+          onChange={handleChange}
+          placeholder="Year"
+        />
+        <textarea
+          name="bio"
+          value={formData.bio || ''}
+          onChange={handleChange}
+          placeholder="Bio"
+        />
+        <button type="submit" disabled={updateUser.isPending || createProfile.isPending}>
+          {currentUser ? 'Update Profile' : 'Create Profile'}
+        </button>
+      </form>
     </div>
   );
-}
-          
+};
+
