@@ -13,7 +13,7 @@ generator client {
 }
 
 model User {
-  id               Int              @id @default(autoincrement())
+  id               String           @id @default(cuid())
   name             String?
   email            String?          @unique
   emailVerified    DateTime?
@@ -32,7 +32,7 @@ model User {
 
 model Authentication {
   id         String @id @default(uuid())
-  userId     Int
+  userId     String
   provider   String
   providerId String
   user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -41,76 +41,76 @@ model Authentication {
 }
 
 model Class {
-  id    Int         @id @default(autoincrement())
-  code  String
-  title String
-  users UserClass[]
-  likes  Like[]
+  id      String      @id @default(cuid())
+  code    String      @unique
+  title   String
+  users   UserClass[]
+  likes   Like[]
   matches Match[]
 }
 
 model UserClass {
-  id      Int   @id @default(autoincrement())
-  userId  Int
-  classId Int
-  user    User  @relation(fields: [userId], references: [id])
-  class   Class @relation(fields: [classId], references: [id])
+  id      String @id @default(cuid())
+  userId  String
+  classId String
+  user    User   @relation(fields: [userId], references: [id])
+  class   Class  @relation(fields: [classId], references: [id])
 
   @@unique([userId, classId])
   @@index([classId])
 }
 
 model Availability {
-  id        Int       @id @default(autoincrement())
-  userId    Int
-  dayOfWeek String     
-  startTime String     
-  endTime   String     
-  user      User       @relation(fields: [userId], references: [id])
+  id        String @id @default(cuid())
+  userId    String
+  dayOfWeek String
+  startTime String
+  endTime   String
+  user      User   @relation(fields: [userId], references: [id])
 
   @@index([userId])
 }
 
 model Like {
-  id          Int      @id @default(autoincrement())
-  fromUserId  Int
-  toUserId    Int
-  classId     Int      
-  createdAt   DateTime @default(now())
+  id      String @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  classId    String
+  createdAt  DateTime @default(now())
 
-  fromUser    User     @relation("likesSent", fields: [fromUserId], references: [id])
-  toUser      User     @relation("likesReceived", fields: [toUserId], references: [id])
-  class       Class    @relation(fields: [classId], references: [id])
+  fromUser User  @relation("likesSent", fields: [fromUserId], references: [id])
+  toUser   User  @relation("likesReceived", fields: [toUserId], references: [id])
+  class    Class @relation(fields: [classId], references: [id])
 
   @@unique([fromUserId, toUserId, classId])
   @@index([toUserId])
 }
 
 model Match {
-  id            Int       @id @default(autoincrement())
-  initiatorId   Int
-  receiverId    Int
-  classId       Int
-  createdAt     DateTime  @default(now())
+  id          String @id @default(cuid())
+  initiatorId String
+  receiverId  String
+  classId     String
+  createdAt   DateTime @default(now())
 
-  initiator     User      @relation("initiatedMatches", fields: [initiatorId], references: [id])
-  receiver      User      @relation("receivedMatches", fields: [receiverId], references: [id])
-  class         Class     @relation(fields: [classId], references: [id])
-  messages      Message[]
+  initiator User      @relation("initiatedMatches", fields: [initiatorId], references: [id])
+  receiver  User      @relation("receivedMatches", fields: [receiverId], references: [id])
+  class     Class     @relation(fields: [classId], references: [id])
+  messages  Message[]
 
   @@unique([initiatorId, receiverId, classId])
   @@index([classId])
 }
 
 model Message {
-  id         Int       @id @default(autoincrement())
-  matchId    Int
-  senderId   Int
-  receiverId Int
+  id         String @id @default(cuid())
+  matchId    String
+  senderId   String
+  receiverId String
   content    String
-  sentAt     DateTime  @default(now())
+  sentAt     DateTime @default(now())
 
-  match      Match     @relation(fields: [matchId], references: [id])
-  sender     User      @relation("sentMessages", fields: [senderId], references: [id])
-  receiver   User      @relation("receivedMessages", fields: [receiverId], references: [id])
+  match    Match @relation(fields: [matchId], references: [id])
+  sender   User  @relation("sentMessages", fields: [senderId], references: [id])
+  receiver User  @relation("receivedMessages", fields: [receiverId], references: [id])
 }
