@@ -19,7 +19,7 @@ import { UserCreateIn, UserUpdateIn } from '../../../../packages/api/src/users';
 
 @Controller('users')
 export class UsersController {
-  constructor(private usersService: UsersService) {}
+  constructor(private usersService: UsersService) { }
 
   @UseGuards(AuthGuard('jwt'))
   @Get('me')
@@ -42,42 +42,42 @@ export class UsersController {
     };
   }
 
-@UseGuards(AuthGuard('jwt'))
-    @Patch('me')
-    async updateMe(@CurrentUser() auth: JwtUser, @Body() updateUserDto: UserUpdateIn) {
-        if (!auth || !auth.userId) {
-            throw new UnauthorizedException();
-        }
-        return this.usersService.updateUserById(auth.userId, updateUserDto);
+  @UseGuards(AuthGuard('jwt'))
+  @Patch('me')
+  async updateMe(@CurrentUser() auth: JwtUser, @Body() updateUserDto: UserUpdateIn) {
+    if (!auth || !auth.userId) {
+      throw new UnauthorizedException();
     }
+    return this.usersService.updateUserById(auth.userId, updateUserDto);
+  }
 
-    @UseGuards(AuthGuard('jwt'))
-    @Get()
-    findAll() {
-        return this.usersService.findAll();
-    }
+  @UseGuards(AuthGuard('jwt'))
+  @Get()
+  findAll() {
+    return this.usersService.findAll();
+  }
 
-    @UseGuards(AuthGuard('jwt'))
-    @Get(':id')
-    findOne(@Param('id') id: string) {
-        return this.usersService.findOne(id);
-    }
+  @UseGuards(AuthGuard('jwt'))
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.usersService.findOne(id);
+  }
 
-    @UseGuards(AuthGuard('jwt'))
-    @Post()
-    createUser(@Body() createUserDto: UserCreateIn) {
-        return this.usersService.createUser(createUserDto);
-    }
+  @UseGuards(AuthGuard('jwt'))
+  @Post()
+  createUser(@Body() createUserDto: UserCreateIn) {
+    return this.usersService.createUser(createUserDto);
+  }
 
-    @UseGuards(AuthGuard('jwt'))
-    @Patch(':id')
-    updateUserById(@Param('id') id: string, @Body() updateUserDto: UserUpdateIn) {
-        return this.usersService.updateUserById(id, updateUserDto);
-    }
+  @UseGuards(AuthGuard('jwt'))
+  @Patch(':id')
+  updateUserById(@Param('id') id: string, @Body() updateUserDto: UserUpdateIn) {
+    return this.usersService.updateUserById(id, updateUserDto);
+  }
 
-    @UseGuards(AuthGuard('jwt'))
-    @Delete(':id')
-    deleteUserById(@Param('id') id: string) {
-        return this.usersService.deleteUserById(id);
-    }
+  @UseGuards(AuthGuard('jwt'))
+  @Delete(':id')
+  deleteUserById(@Param('id') id: string) {
+    return this.usersService.deleteUserById(id);
+  }
 }

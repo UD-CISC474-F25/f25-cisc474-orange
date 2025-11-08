@@ -13,6 +13,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as MatchesRouteImport } from './routes/matches'
 import { Route as MatchRouteImport } from './routes/match'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as EditProfileRouteImport } from './routes/editProfile'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChatMatchIdRouteImport } from './routes/chat/$matchId'
 
@@ -36,6 +37,11 @@ const HomeRoute = HomeRouteImport.update({
   path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EditProfileRoute = EditProfileRouteImport.update({
+  id: '/editProfile',
+  path: '/editProfile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -49,6 +55,7 @@ const ChatMatchIdRoute = ChatMatchIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/editProfile': typeof EditProfileRoute
   '/home': typeof HomeRoute
   '/match': typeof MatchRoute
   '/matches': typeof MatchesRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/editProfile': typeof EditProfileRoute
   '/home': typeof HomeRoute
   '/match': typeof MatchRoute
   '/matches': typeof MatchesRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/editProfile': typeof EditProfileRoute
   '/home': typeof HomeRoute
   '/match': typeof MatchRoute
   '/matches': typeof MatchesRoute
@@ -76,16 +85,25 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/editProfile'
     | '/home'
     | '/match'
     | '/matches'
     | '/profile'
     | '/chat/$matchId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/home' | '/match' | '/matches' | '/profile' | '/chat/$matchId'
+  to:
+    | '/'
+    | '/editProfile'
+    | '/home'
+    | '/match'
+    | '/matches'
+    | '/profile'
+    | '/chat/$matchId'
   id:
     | '__root__'
     | '/'
+    | '/editProfile'
     | '/home'
     | '/match'
     | '/matches'
@@ -95,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EditProfileRoute: typeof EditProfileRoute
   HomeRoute: typeof HomeRoute
   MatchRoute: typeof MatchRoute
   MatchesRoute: typeof MatchesRoute
@@ -132,6 +151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/editProfile': {
+      id: '/editProfile'
+      path: '/editProfile'
+      fullPath: '/editProfile'
+      preLoaderRoute: typeof EditProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -151,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EditProfileRoute: EditProfileRoute,
   HomeRoute: HomeRoute,
   MatchRoute: MatchRoute,
   MatchesRoute: MatchesRoute,

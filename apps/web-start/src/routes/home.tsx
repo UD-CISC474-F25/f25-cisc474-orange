@@ -1,8 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
-import { useCurrentUser } from "/Users/yugandharashinde/fallcisc474/f25-cisc474-orange/apps/web-start/src/integrations/api.ts"
 import LogoutButton from '../components/LogoutButton';
-import { useApiMutation } from '../integrations/api';
+import { useApiMutation, useCurrentUser} from '../integrations/api';
 import { UserCreateIn, UserOut } from '../../../../packages/api/src/users';
 
 
@@ -86,6 +85,26 @@ function RouteComponent() {
                 </div>
               </div>
             </div>
+          </div>
+          <div> /* Send users to finish their profile */
+            {!backendUser?.name && (
+              <div className="bg-red-600/20 backdrop-blur-lg rounded-2xl shadow-2xl border border-red-400/30 p-6">
+                <h2 className="text-xl font-bold text-red-300 mb-2">
+                  Complete Your Profile
+                </h2>
+                <p className="text-red-200 mb-4">
+                  It looks like you haven't completed your profile yet. Please
+                  take a moment to add your name and any other relevant
+                  information.
+                </p>
+                <a
+                  href="/profile"
+                  className="inline-block bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                >
+                  Complete Profile
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </div>
