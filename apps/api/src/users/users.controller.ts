@@ -33,13 +33,7 @@ export class UsersController {
       throw new Error('User not found');
     }
     // Return only what your client needs (include the DB id!)
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      emailVerified: user.emailVerified,
-      // optionally roles, picture, etc.
-    };
+    return user;
   }
 
   @UseGuards(AuthGuard('jwt'))

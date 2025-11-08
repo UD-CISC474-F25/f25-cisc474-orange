@@ -35,7 +35,7 @@ export class UsersService {
     return this.prisma.user.create({ data: userData });
   }
   
-  async updateUserById(id: string, data: Partial<User>) {
+  async updateUserById(id: string, data: UserUpdateIn) {
     const findUser = await this.findOne(id);
     if (!findUser) {
       throw new HttpException('User not Found', 404);

@@ -1,6 +1,6 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
+import type { UserCreateIn, UserOut, UserUpdateIn } from '@repo/api';
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL as string;
 const AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE as string;
@@ -138,6 +138,12 @@ export type CurrentUser = {
   id: string;
   name?: string | null;
   email?: string | null;
+  emailVerified?: string | null;
+  image?: string | null;
+  university?: string | null;
+  major?: string | null;
+  year?: number | null;
+  bio?: string | null;
 };
 
 export function useCurrentUser(opts?: { scope?: string }) {
@@ -148,6 +154,27 @@ export function useCurrentUser(opts?: { scope?: string }) {
     // staleTime: 60_000,
     // refetchOnWindowFocus: false,
     // placeholderData: (prev) => prev,
+  });
+}
+// Update the current user profile might not use
+export function useUpdateUser() {
+  return useApiMutation<UserUpdateIn, UserOut>({
+    endpoint: () => ({
+      path: '/users/me',
+      method: 'PATCH',
+    }),
+    invalidateKeys: [['users', 'me']],
+  });
+}
+
+// Create a new user profile
+export function useCreateProfile() {
+  return useApiMutation<UserUpdateIn, UserOut>({
+    endpoint: () => ({
+      path: '/users',
+      method: 'POST',
+    }),
+    invalidateKeys: [['users']],
   });
 }
 
