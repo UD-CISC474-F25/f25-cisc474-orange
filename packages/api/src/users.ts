@@ -5,9 +5,8 @@ import { Pagination } from './queries';
 export const UserRef = z.object({
     id: z.uuid(),
     name: z.string().nullable().optional(),
-    email: z.email().nullable().optional(),
+    email: z.string().email().nullable().optional(),
 });
-
 export type UserRef = z.infer<typeof UserRef>;
 
 // Output DTOs (API responses)
@@ -15,11 +14,8 @@ export const UserOut = z.object({
     id: z.uuid(),
     name: z.string().nullable(),
     email: z.string().email().nullable(),
-    emailVerified: z.iso.datetime().nullable(),
+    emailVerified: z.coerce.date().nullable(),
     image: z.string().nullable().optional(),
-    university: z.string().nullable().optional(),
-    major: z.string().nullable().optional(),
-    year: z.number().int().nullable().optional(),
     bio: z.string().nullable().optional(),
 });
 export type UserOut = z.infer<typeof UserOut>;
@@ -27,27 +23,22 @@ export type UserOut = z.infer<typeof UserOut>;
 // Creation DTOs (API request bodies)
 export const UserCreateIn = z.object({
     name: z.string().min(1).optional(),
-    email: z.email().optional(),
-    // Optional: allow clients to set/clear verification timestamp explicitly
+    email: z.string().email().optional(),
     emailVerified: z.coerce.date().optional().nullable(),
     image: z.string().nullable().optional(),
-    university: z.string().nullable().optional(),
-    major: z.string().nullable().optional(),
-    year: z.number().int().nullable().optional(),
     bio: z.string().nullable().optional(),
 });
 export type UserCreateIn = z.infer<typeof UserCreateIn>;
 
+
 // Update DTOs (API request bodies)
 export const UserUpdateIn = z.object({
     name: z.string().min(1).optional().nullable(),
-    email: z.email().optional().nullable(),
+    email: z.string().email().optional().nullable(),
     emailVerified: z.coerce.date().optional().nullable(),
     image: z.string().nullable().optional(),
-    university: z.string().nullable().optional(),
-    major: z.string().nullable().optional(),
-    year: z.number().int().nullable().optional(),
     bio: z.string().nullable().optional(),
+
 });
 export type UserUpdateIn = z.infer<typeof UserUpdateIn>;
 

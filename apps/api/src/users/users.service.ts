@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { UserCreateIn, UserUpdateIn } from '../../../../packages/api/src/users';
+import { UserCreateIn, UserUpdateIn } from '@repo/api/users';
 import { HttpException } from '@nestjs/common/exceptions/http.exception';
 import { NotFoundException } from '@nestjs/common/exceptions/not-found.exception';
 
@@ -49,17 +49,6 @@ export class UsersService {
     return newUser;
   }
 
-  async findByAuth0Sub(sub: string) {
-    // finds user by Auth0 sub
-    return this.prisma.user.findFirst({
-      where: {
-        authentications: {
-          some: { provider: 'auth0', providerId: sub },
-        },
-      },
-      include: { authentications: true },
-    });
-  }
   async createUser(data: UserCreateIn) {
     return this.prisma.user.create({ data });
   }
@@ -88,6 +77,8 @@ export class UsersService {
       },
     });
   }
+
+  
   async getAllUsers() {
     // retrieves all users with their classes and availabilities
     return this.prisma.user.findMany({
@@ -97,7 +88,7 @@ export class UsersService {
       },
     });
   }
-
+/*
   async findOrCreateByEmail(email: string, data: UserCreateIn) {
     // finds user by email or creates a new one if not found
   let user = await this.findByEmail(email);
@@ -105,11 +96,18 @@ export class UsersService {
     user = await this.prisma.user.create({ data });
   }
   return user;
-}
+}*/
+
 
   async findOne(id: string) {
     // finds user by id
-    return this.prisma.user.findUnique({ where: { id } });
+    const user = await this.prisma.user.findFirst({
+      where: { id },
+    });
+    if (!user) {
+      throw new NotFoundException(`User with id ${id} not found`);
+    }
+    return user;
   }
   findByEmail(email: string) {
     // finds user by email

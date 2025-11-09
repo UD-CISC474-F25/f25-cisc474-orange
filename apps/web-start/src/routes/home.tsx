@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
+import { useApiMutation,useApiQuery, useCurrentUser } from '../integrations/api';
 import LogoutButton from '../components/LogoutButton';
-import { useApiMutation, useCurrentUser } from '../integrations/api';
-import { UserCreateIn, UserOut } from '../../../../packages/api/src/users';
+import type { UserCreateIn, UserOut } from '@repo/api/users';
+
 
 
 export const Route = createFileRoute('/home')({
@@ -11,12 +12,11 @@ export const Route = createFileRoute('/home')({
 
 function RouteComponent() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth0();
-  const { data: currentUser, showLoading, isError, error } = useCurrentUser();
-  console.log('Current User:', currentUser);
-  console.log('id', currentUser?.id);
-  console.log('isAuthLoading', isAuthLoading)
-  console.log('isErr', isError)
-  console.log('error', error)
+
+  const { data: currentUser, showLoading, isError, error } = useApiQuery<UserOut>(
+    ['users', 'me'], '/users/me', {} // query key and path
+  );
+
   if (isAuthLoading || showLoading) {
     return (
       <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
@@ -24,59 +24,66 @@ function RouteComponent() {
       </div>
     );
   }
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-white text-xl">Please log in...</div>
+      </div>
+    );
+  }
 
   return (
-    isAuthenticated && (
-      <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
-        <div className="max-w-4xl mx-auto space-y-6">
-          {/* Header */}
-          <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold text-white mb-2">
-                  Welcome back, {currentUser?.name || 'User'}! 👋
-                </h1>
-                <p className="text-gray-300">Here's your profile information</p>
-              </div>
-              <LogoutButton />
-            </div>
-          </div>
 
-          {/* User Info Card */}
-          <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
-            <h2 className="text-xl font-bold text-white mb-4">
-              Profile Details
-            </h2>
-            <div className="space-y-4">
-              {/* Profile Picture */}
-              {user?.picture && (
-                <div className="flex items-center gap-4">
-                  <img
-                    src={user.picture}
-                    alt="Profile"
-                    className="w-20 h-20 rounded-full border-4 border-blue-400/50"
-                  />
+    <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <div className="max-w-4xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-white mb-2">
+                Welcome back, {currentUser?.name || 'User'}! 👋
+              </h1>
+              <p className="text-gray-300">Here's your profile information</p>
+            </div>
+            <LogoutButton />
+          </div>
+        </div>
+
+        {/* User Info Card */}
+        <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
+          <h2 className="text-xl font-bold text-white mb-4">
+            Profile Details
+          </h2>
+          <div className="space-y-4">
+            {/* Profile Picture */}
+            {currentUser?.image && (
+              <div className="flex items-center gap-4">
+                <img
+                  src={currentUser.image}
+                  alt="Profile"
+                  className="w-20 h-20 rounded-full border-4 border-blue-400/50"
+                />
+              </div>
+            )}
+
+            {/* User Details */}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+              {currentUser?.name && (
+                <div className="bg-white/5 rounded-lg p-4">
+                  <p className="text-gray-400 text-sm mb-1">Name</p>
+                  <p className="text-white font-medium">{currentUser.name}</p>
                 </div>
               )}
 
-              {/* User Details */}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/*
-                {user?.name && (
-                  <div className="bg-white/5 rounded-lg p-4">
-                    <p className="text-gray-400 text-sm mb-1">Name</p> 
-                     <p className="text-white font-medium">{currentUser.name}</p>
-                  </div>
-                )}
-
-                {user?.email && (
-                  <div className="bg-white/5 rounded-lg p-4">
-                    <p className="text-gray-400 text-sm mb-1">Email</p>
-                    <p className="text-white font-medium">{currentUser.email}</p>
-                  </div>
-                )}/*}
-                {/* Where Courses would go */}
+              {currentUser?.email && (
+                <div className="bg-white/5 rounded-lg p-4">
+                  <p className="text-gray-400 text-sm mb-1">Email</p>
+                  <p className="text-white font-medium">{currentUser.email}</p>
+                </div>
+              )}
+              {/* Where Courses would go */}
               <div className="bg-white/5 rounded-lg p-4">
                 <p className="text-gray-400 text-sm mb-1">Courses</p>
                 <p className="text-white font-medium">Coming Soon</p>
@@ -111,8 +118,8 @@ function RouteComponent() {
           )}
         </div>
       </div>
-      </div>
-      ));
-    
+    </div>
+  );
+
 }
 

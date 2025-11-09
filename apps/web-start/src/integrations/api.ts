@@ -140,9 +140,6 @@
     email?: string | null;
     emailVerified?: string | null;
     image?: string | null;
-    university?: string | null;
-    major?: string | null;
-    year?: number | null;
     bio?: string | null;
   };
 
