@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useAuth0 } from '@auth0/auth0-react';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCreateProfile, useCurrentUser,useUpdateUser, } from '../integrations/api';
+import {  useCurrentUser,useUpdateUser, } from '../integrations/api';
 import type { UserOut, UserUpdateIn } from '@repo/api';
 import LogoutButton  from '/Users/yugandharashinde/fallcisc474/f25-cisc474-orange/apps/web-start/src/components/LogoutButton.tsx';
 
@@ -13,7 +13,6 @@ export const Route = createFileRoute('/profile')({
 function RouteComponent() {
   const { data: currentUser, isLoading: showLoading, refetch } = useCurrentUser();
   const updateUser = useUpdateUser();
-  const createProfile = useCreateProfile();
 
   const [formData, setFormData] = useState<UserUpdateIn>({
     name: '',
@@ -49,7 +48,7 @@ function RouteComponent() {
       if (currentUser) {
         await updateUser.mutateAsync(formData);
       } else {
-        await createProfile.mutateAsync(formData);
+        await updateUser.mutateAsync(formData);
       }
       await refetch(); // ensures currentUser updates
       alert('Profile saved successfully!');
@@ -119,7 +118,7 @@ if (showLoading) {
           onChange={handleChange}
           placeholder="Bio"
         />
-        <button type="submit" disabled={updateUser.isPending || createProfile.isPending}>
+        <button type="submit" disabled={updateUser.isPending }>
           {currentUser ? 'Update Profile' : 'Create Profile'}
         </button>
       </form>

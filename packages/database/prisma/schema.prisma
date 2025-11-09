@@ -36,7 +36,7 @@ model Authentication {
   provider   String
   providerId String
   user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  @@unique([provider, providerId])
   @@index([provider, providerId])
 }
 
