@@ -1,11 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
-import { useApiMutation,useApiQuery, useCurrentUser } from '../integrations/api';
+import {  useCurrentUser } from '../integrations/api';
 import LogoutButton from '../components/LogoutButton';
-import type { UserCreateIn, UserOut } from '@repo/api/users';
-
-
-
 export const Route = createFileRoute('/home')({
   component: RouteComponent,
 });
@@ -13,9 +9,8 @@ export const Route = createFileRoute('/home')({
 function RouteComponent() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth0();
 
-  const { data: currentUser, showLoading, isError, error } = useApiQuery<UserOut>(
-    ['users', 'me'], '/users/me', {} // query key and path
-  );
+  const { data: currentUser, showLoading, isError, error } = useCurrentUser();
+
 
   if (isAuthLoading || showLoading) {
     return (
@@ -32,8 +27,9 @@ function RouteComponent() {
     );
   }
 
-  return (
 
+
+  return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
@@ -83,7 +79,20 @@ function RouteComponent() {
                   <p className="text-white font-medium">{currentUser.email}</p>
                 </div>
               )}
-              {/* Where Courses would go */}
+              {currentUser?.bio && (
+                <div className="bg-white/5 rounded-lg p-4">
+                  <p className="text-gray-400 text-sm mb-1">Bio</p>
+                  <p className="text-white font-medium">{currentUser.bio}</p>
+                </div>
+              )}
+              <nav>
+        <ul>
+          <li>
+            <Link to="/createClass">Add a New Course</Link>
+          </li>
+        </ul>
+      </nav>
+              {/* Where courses would go */}
               <div className="bg-white/5 rounded-lg p-4">
                 <p className="text-gray-400 text-sm mb-1">Courses</p>
                 <p className="text-white font-medium">Coming Soon</p>

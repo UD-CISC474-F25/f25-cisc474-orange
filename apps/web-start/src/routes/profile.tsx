@@ -12,7 +12,7 @@ export const Route = createFileRoute('/profile')({
 function RouteComponent() {
   const { data: currentUser, isLoading: showLoading, refetch } = useCurrentUser();
   const updateUser = useUpdateUser();
-  const navigate = useNavigate();  
+  const Navigate = useNavigate();  
 
   const [formData, setFormData] = useState<UserUpdateIn>({
     name: '',

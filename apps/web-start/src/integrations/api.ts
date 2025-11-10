@@ -1,6 +1,6 @@
   import { useAuth0 } from '@auth0/auth0-react';
   import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-  import type { UserCreateIn, UserOut, UserUpdateIn } from '@repo/api';
+  import type { ClassCreateIn,UserClassCreateIn, UserClassOut,UserUpdateIn} from '@repo/api';
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL as string;
   const AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE as string;
@@ -141,6 +141,7 @@
     emailVerified?: string | null;
     image?: string | null;
     bio?: string | null;
+     // example additional field
   };
 
   export function useCurrentUser(opts?: { scope?: string }) {
@@ -160,6 +161,27 @@
       invalidateKeys: [['users', 'me']],
     });
   }
+  export function useAddUserClass() {
+    return useApiMutation<UserClassCreateIn, UserClassOut>({
+      endpoint: () => ({
+        path: '/user-classes/me',
+        method: 'POST',
+      }),
+      invalidateKeys: [['userClasses']],
+    });
+  }
+  const addClass = async (data: ClassCreateIn) => {
+    const res = await fetch('/api/classes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  
+    if (!res.ok) throw new Error('Failed to add class');
+    return res.json();
+  };
+
+  
 
 
 

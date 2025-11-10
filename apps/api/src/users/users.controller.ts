@@ -48,13 +48,9 @@ export class UsersController {
   //@UseGuards(AuthGuard('jwt'))
 
   @Get('me')
-
   async me(@CurrentUser() auth: JwtUser) {
-    /*if (!auth || !auth.userId) {
-    throw new UnauthorizedException();
-     }*/
     //const user = await this.usersService.findOne(auth.userId);
-    const user = await this.usersService.findOne('cmhr8vo2q0000rq0cc8lcixbf');
+    const user = await this.usersService.findOne('cmhqiu98i0002187yhwp58exa');
     /*if (!user) {
       throw new Error('User not found');
     }*/
