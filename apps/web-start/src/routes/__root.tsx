@@ -5,12 +5,14 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
+  useLocation,
 } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import TanStackQueryDevtools from '../integrations/devtools';
 import appCss from '../styles.css?url';
 import type { QueryClient } from '@tanstack/react-query';
+import NavBar from '../components/NavBar';
 
 export interface MyRouterContext {
   queryClient: QueryClient;
@@ -42,6 +44,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  const showNavBar = location.pathname !== '/';
+
   return (
     <html lang="en">
       <head>
@@ -49,6 +54,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        {showNavBar && <NavBar />}
         <TanStackDevtools
           config={{
             position: 'bottom-right',
