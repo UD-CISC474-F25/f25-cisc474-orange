@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useState } from 'react';
-import { useApiQuery, useApiMutation} from '../integrations/api';
+import { useApiQuery, useApiMutation, useCurrentUser} from '../integrations/api';
 import type {
   AvailabilityOut,
   AvailabilityCreateIn,
@@ -24,7 +24,8 @@ const DAYS_OF_WEEK = [
 ];
 
 function RouteComponent() {
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth0();
+  //const { user, isAuthenticated, isLoading: authLoading } = useAuth0();
+  const { data: currentUser } = useCurrentUser()
   const [isAddingAvailability, setIsAddingAvailability] = useState(false);
   const [editingIdAvalability, setEditingIdAvailability] = useState<string | null>(null);
   const [isAddingCourse, setIsAddingCourse] = useState(false);
@@ -98,24 +99,24 @@ function RouteComponent() {
   }
 
   return (
-    isAuthenticated && (
+    //isAuthenticated && (
       <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Header */}
           <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
             <div className="flex items-center gap-4">
-              {user?.picture && (
+              {currentUser?.image && (
                 <img
-                  src={user.picture}
+                  src={currentUser.image}
                   alt="Profile"
                   className="w-20 h-20 rounded-full border-4 border-cyan-400/50"
                 />
               )}
               <div>
                 <h1 className="text-3xl font-bold text-white mb-1">
-                  {user?.name || 'User'}
+                  {currentUser?.name || 'User'}
                 </h1>
-                <p className="text-gray-300">{user?.email}</p>
+                <p className="text-gray-300">{currentUser?.email}</p>
               </div>
             </div>
             <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
@@ -274,7 +275,7 @@ function RouteComponent() {
         </div>
       </div>
     )
-  );
+  ;
 }
 
 // Availability Form Component
