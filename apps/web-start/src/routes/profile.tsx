@@ -1,11 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useState } from 'react';
-import { useApiQuery, useApiMutation } from '../integrations/api';
+import { useApiQuery, useApiMutation} from '../integrations/api';
 import type {
   AvailabilityOut,
   AvailabilityCreateIn,
   AvailabilityUpdateIn,
+  UserClassOut,ClassOut ,ClassCreateIn
 } from '@repo/api';
 
 export const Route = createFileRoute('/profile')({
@@ -25,12 +26,15 @@ const DAYS_OF_WEEK = [
 function RouteComponent() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth0();
   const [isAddingAvailability, setIsAddingAvailability] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingIdAvalability, setEditingIdAvailability] = useState<string | null>(null);
+  const [isAddingCourse, setIsAddingCourse] = useState(false);
+  const [editingIdCourse, setEditingIdCourse] = useState<string | null>(null);
+  
 
   // Fetch user's availabilities
   const { data: availabilities, isLoading: loadingAvailabilities } =
     useApiQuery<Array<AvailabilityOut>>(['availabilities'], '/availabilities/me');
-
+  
   // Create availability mutation
   const createAvailability = useApiMutation<
     Omit<AvailabilityCreateIn, 'userId'>,
@@ -63,8 +67,29 @@ function RouteComponent() {
     }),
     invalidateKeys: [['availabilities']],
   });
+//courses
+  const { data: userClasses, isLoading: loadingClasses } = useApiQuery<
+    Array<UserClassOut & { class: ClassOut }>
+  >(['userClasses'], '/user-classes/me');
 
-  if (authLoading || loadingAvailabilities) {
+  const addClass = useApiMutation<ClassCreateIn, UserClassOut>({
+    endpoint: () => ({
+      path: '/classes/add-to-user',
+      method: 'POST',
+    }),
+    invalidateKeys: [['userClasses']],
+  });
+
+  const deleteClass = useApiMutation<{ id: string }, void>({
+    endpoint: (variables) => ({
+      path: `/user-classes/${variables.id}`,
+      method: 'DELETE',
+    }),
+    invalidateKeys: [['userClasses']],
+  });
+
+  
+  if ( loadingAvailabilities|| loadingClasses) {
     return (
       <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>
@@ -93,6 +118,64 @@ function RouteComponent() {
                 <p className="text-gray-300">{user?.email}</p>
               </div>
             </div>
+            <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-white">Your Courses</h2>
+              {!isAddingCourse && (
+                <button
+                  onClick={() => setIsAddingCourse(true)}
+                  className="px-4 py-2 bg-linear-to-r from-emerald-500 to-green-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all duration-200"
+                >
+                  + Add Course
+                </button>
+              )}
+            </div>
+
+            {isAddingCourse && (
+              <CourseForm
+                onSubmit={async (userClasses) => {
+                  await addClass.mutateAsync(userClasses);
+                  setIsAddingCourse(false);
+                }}
+                onCancel={() => setIsAddingCourse(false)}
+                isLoading={addClass.isPending}
+              />
+            )}
+
+            {userClasses && userClasses.length > 0 ? (
+              <div className="space-y-3 mt-6">
+                {userClasses.map((uc) => (
+                  <div
+                    key={uc.id}
+                    className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
+                  >
+                    <div className="text-white">
+                      <span className="font-semibold">
+                        {uc.class.code}
+                      </span>{' '}
+                      <span className="text-gray-400">{uc.class.title}</span>
+                    </div>
+                    <button
+                      onClick={() => deleteClass.mutate({ id: uc.id })}
+                      className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                      disabled={deleteClass.isPending}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              !isAddingCourse && (
+                <div className="text-center py-12 text-gray-400">
+                  <p className="mb-4">You haven't added any courses yet.</p>
+                  <p className="text-sm">
+                    Add courses to connect with others taking the same classes.
+                  </p>
+                </div>
+              )
+            )}
+          </div>
           </div>
 
           {/* Availability Section */}
@@ -131,7 +214,7 @@ function RouteComponent() {
                     key={availability.id}
                     className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
                   >
-                    {editingId === availability.id ? (
+                    {editingIdAvalability === availability.id ? (
                       <AvailabilityForm
                         initialData={availability}
                         onSubmit={async (data) => {
@@ -139,9 +222,9 @@ function RouteComponent() {
                             id: availability.id,
                             ...data,
                           });
-                          setEditingId(null);
+                          setEditingIdAvailability(null);
                         }}
-                        onCancel={() => setEditingId(null)}
+                        onCancel={() => setEditingIdAvailability(null)}
                         isLoading={updateAvailability.isPending}
                       />
                     ) : (
@@ -156,7 +239,7 @@ function RouteComponent() {
                         </div>
                         <div className="flex gap-2">
                           <button
-                            onClick={() => setEditingId(availability.id)}
+                            onClick={() => setEditingIdAvailability(availability.id)}
                             className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
                           >
                             Edit
@@ -283,6 +366,76 @@ function AvailabilityForm({
           disabled={isLoading}
         >
           {isLoading ? 'Saving...' : initialData ? 'Update' : 'Add'}
+        </button>
+      </div>
+    </form>
+  );
+}
+function CourseForm({
+  onSubmit,
+  onCancel,
+  isLoading,
+}: {
+  onSubmit: (data: ClassCreateIn) => Promise<void>;
+  onCancel: () => void;
+  isLoading: boolean;
+}) {
+  const [code, setCode] = useState('');
+  const [title, setTitle] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await onSubmit({ code, title });
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="bg-white/5 rounded-lg p-4 space-y-4"
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            Course Code
+          </label>
+          <input
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-300 mb-2">
+            Course Title
+          </label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white"
+            required
+          />
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg"
+          disabled={isLoading}
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="px-4 py-2 bg-linear-to-r from-emerald-500 to-green-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all duration-200"
+          disabled={isLoading}
+        >
+          {isLoading ? 'Saving...' : 'Add'}
         </button>
       </div>
     </form>

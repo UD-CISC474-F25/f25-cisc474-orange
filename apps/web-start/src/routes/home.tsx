@@ -13,7 +13,7 @@ function RouteComponent() {
   const { data: currentUser, showLoading, isError, error } = useCurrentUser();
 
 
-  if (isAuthLoading || showLoading) {
+  if (/*isAuthLoading || */showLoading) {
 
   /*const createProfile = useApiMutation<UserCreateIn, UserOut>({
     endpoint: (variables) => ({
