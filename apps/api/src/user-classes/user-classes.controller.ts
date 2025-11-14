@@ -20,7 +20,14 @@ import { JwtUser } from 'src/auth/jwt.strategy';
 export class UserClassesController {
     constructor(private  userClassesService: UserClassesService) {}
     
-       
+        
+        // endpoints : add class to user (table : userClasses )
+        // endpoints : list all user classes (table :userClasses )
+        @UseGuards(AuthGuard('jwt'))
+        @Get()
+        findAll() {
+            return this.userClassesService.findAll();
+        }
 
         @UseGuards(AuthGuard('jwt'))
         @Get(':id')
@@ -30,14 +37,20 @@ export class UserClassesController {
     
         @UseGuards(AuthGuard('jwt'))
         @Post()
-        createUserClass(@Body() createUserClassDto: UserClassCreateIn) {
-            return this.userClassesService.createUserClass(createUserClassDto);
-        }
+        createUserClass(
+            @CurrentUser() user: JwtUser,
+            @Body() dto: UserClassCreateIn
+          ) {
+            return this.userClassesService.createUserClass(user.userId, dto.classId);
+          }
     
-        @UseGuards(AuthGuard('jwt'))
+       @UseGuards(AuthGuard('jwt'))
         @Patch(':id')
-        updateUserClassById(@Param('id') id: string, @Body() updateUserClassDto: UserClassUpdateIn) {
-            return this.userClassesService.getMyClasses(id,);
+        updateUserClassById(
+            @Param('id') id: string,
+            @Body() updateUserClassDto: UserClassUpdateIn
+        ) {
+            return this.userClassesService.updateUserClassById(id, updateUserClassDto);
         }
     
         @UseGuards(AuthGuard('jwt'))
@@ -45,13 +58,10 @@ export class UserClassesController {
         deleteUserClassById(@Param('id') id: string) {
             return this.userClassesService.deleteUserClassById(id);
         }
-        @Post()
-        addUserToClass(@Body() dto: UserClassCreateIn){
-            // Implementation for adding a user to a class
-            return this.userClassesService.addUserToClass(dto);
-        }
-        @Get('me')// Get classes for the current user
-        async getMyClasses(@Query('userId') userId: string): Promise<UserClassOut[]> {
-            return this.userClassesService.getMyClasses(userId);
+        
+        @UseGuards(AuthGuard('jwt'))
+        @Get('me')
+        getMyClasses(@CurrentUser() user: JwtUser): Promise<UserClassOut[]> {
+            return this.userClassesService.getMyClasses(user.userId);
         }
     }

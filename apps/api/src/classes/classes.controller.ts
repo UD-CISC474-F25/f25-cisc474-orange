@@ -16,6 +16,8 @@ import { ClassCreateIn, ClassUpdateIn } from '@repo/api/classes';
 export class ClassesController {
     constructor(private classesService: ClassesService) { }
 
+  
+    // endpoints : fetch all classes (table : classes) 
     @UseGuards(AuthGuard('jwt'))
     @Get()
     findAll() {
@@ -28,6 +30,7 @@ export class ClassesController {
         return this.classesService.findOne(id);
     }
 
+    // endpoints : create a class (table : classes )
     @UseGuards(AuthGuard('jwt'))
     @Post()
     createClass(@Body() createClassDto: ClassCreateIn) {

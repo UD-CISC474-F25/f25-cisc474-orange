@@ -15,8 +15,11 @@ export class UserClassesService {
         return this.prisma.userClass.findFirst({ where: { id } });
     }
    
-    createUserClass(userClassData: UserClassCreateIn) {
-        return this.prisma.userClass.create({ data: userClassData });
+    async createUserClass(userId: string, classId: string) {
+      return this.prisma.userClass.create({
+        data: { userId, classId },
+        include: { class: true },
+      });
     }
 
     async getUserClasses(userId: string) {
@@ -25,20 +28,20 @@ export class UserClassesService {
         include: { class: true },
       });
     }
-    
-    async addUserToClass(dto: UserClassCreateIn): Promise<UserClassOut> {
-        const created = await this.prisma.userClass.create({
-          data: {
-            userId: dto.userId,
-            classId: dto.classId,
-          },
-          include: {
-            user: { select: { id: true, name: true, email: true } },
-            class: { select: { id: true, code: true, title: true } },
-          },
-        });
-        return created;
-      }
+    async updateUserClassById(
+      id: string,
+      updateUserClassDto: UserClassUpdateIn
+    ) {
+      return this.prisma.userClass.update({
+        where: { id },
+        data: updateUserClassDto,
+        include: {
+          class: true,   // optional: include related class
+          user: true     // optional: include related user
+        }
+      });
+    }
+  
     
       async getMyClasses(userId: string): Promise<UserClassOut[]> {
         return this.prisma.userClass.findMany({

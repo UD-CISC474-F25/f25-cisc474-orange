@@ -21,7 +21,6 @@ export type UserClassOut = z.infer<typeof UserClassOut>;
 
 // Creation DTO (API request bodies)
 export const UserClassCreateIn = z.object({
-  userId: z.string().uuid(),
   classId: z.string().uuid(),
 });
 export type UserClassCreateIn = z.infer<typeof UserClassCreateIn>;

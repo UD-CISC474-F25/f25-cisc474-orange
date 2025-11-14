@@ -1,12 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useState } from 'react';
-import { useApiQuery, useApiMutation, useCurrentUser} from '../integrations/api';
+import {  useApiQuery,useApiMutation, useCurrentUser, useClasses, useUserClasses, useCreateClass, useAddClassToUser} from '../integrations/api';
 import type {
   AvailabilityOut,
   AvailabilityCreateIn,
   AvailabilityUpdateIn,
-  UserClassOut,ClassOut ,ClassCreateIn
+  UserClassOut,ClassOut ,ClassCreateIn,
+  ClassUpdateIn
 } from '@repo/api';
 
 export const Route = createFileRoute('/profile')({
@@ -30,14 +31,20 @@ function RouteComponent() {
   const [editingIdAvalability, setEditingIdAvailability] = useState<string | null>(null);
   const [isAddingCourse, setIsAddingCourse] = useState(false);
   const [editingIdCourse, setEditingIdCourse] = useState<string | null>(null);
+  const createClass = useCreateClass();
+  const addClassToUser = useAddClassToUser();
   
 
-  // Fetch user's availabilities
-  const { data: availabilities, isLoading: loadingAvailabilities } =
+  // classes flow, user clicks the dropdown button, finds all classes alr in class table, 
+  // if the class user wants isnt available, create a new class, add the relation to userclasses
+  // display classes in userclasses, and should also pop up in the dropdown 
+
+  const { data: userClasses, isLoading: loadingClasses } = useApiQuery<
+  Array<UserClassOut & { class: ClassOut }>>(['userClasses'], '/user-classes/me');
+ const { data: availabilities, isLoading: loadingAvailabilities } =
     useApiQuery<Array<AvailabilityOut>>(['availabilities'], '/availabilities/me');
   
-  // Create availability mutation
-  const createAvailability = useApiMutation<
+     const createAvailability = useApiMutation<
     Omit<AvailabilityCreateIn, 'userId'>,
     AvailabilityOut
   >({
@@ -49,7 +56,7 @@ function RouteComponent() {
   });
 
   // Update availability mutation
-  const updateAvailability = useApiMutation<
+   const updateAvailability = useApiMutation<
     AvailabilityUpdateIn & { id: string },
     AvailabilityOut
   >({
@@ -61,35 +68,20 @@ function RouteComponent() {
   });
 
   // Delete availability mutation
-  const deleteAvailability = useApiMutation<{ id: string }, void>({
+   const deleteAvailability = useApiMutation<{ id: string }, void>({
     endpoint: (variables) => ({
       path: `/availabilities/${variables.id}`,
       method: 'DELETE',
     }),
     invalidateKeys: [['availabilities']],
   });
-// courses
-  const { data: userClasses, isLoading: loadingClasses } = useApiQuery<
-    Array<UserClassOut & { class: ClassOut }>
-  >(['userClasses'], '/user-classes/me');
 
-  const addClass = useApiMutation<ClassCreateIn, UserClassOut>({
-    endpoint: () => ({
-      path: '/classes/addtoUser',
-      method: 'POST',
-    }),
-    invalidateKeys: [['userClasses']],
-  });
+  // endpoints : fetch all classes (table : classes), mutation api.ts -> 
+  // endpoints : create a class (table: classes ), mutation api.ts -> 
+  // endpoints : list all user classes (table :userClasses ) api.ts -> 
+  // endpoints : add class to user (table : userClasses ) api.ts -> 
 
-  const deleteClass = useApiMutation<{ id: string }, void>({
-    endpoint: (variables) => ({
-      path: `/user-classes/${variables.id}`,
-      method: 'DELETE',
-    }),
-    invalidateKeys: [['userClasses']],
-  });
 
-  
   if ( loadingAvailabilities|| loadingClasses) {
     return (
       <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
@@ -132,37 +124,41 @@ function RouteComponent() {
               )}
             </div>
 
-            {isAddingCourse && (
-              <CourseForm
-                onSubmit={async (userClasses) => {
-                  await addClass.mutateAsync(userClasses);
-                  setIsAddingCourse(false);
-                }}
-                onCancel={() => setIsAddingCourse(false)}
-                isLoading={addClass.isPending}
-              />
-            )}
+                  {isAddingCourse && (
+        <CourseForm
+          onSubmit={async (data) => {
+            // CREATE CLASS FIRST
+            const created = await createClass.mutateAsync({
+              code: data.code,
+              title: data.title,
+            });
+
+            // THEN ADD TO USER
+            await addClassToUser.mutateAsync({
+              classId: created.id,
+            });
+          
+
+            setIsAddingCourse(false);
+          }}
+          onCancel={() => setIsAddingCourse(false)}
+          isLoading={createClass.isPending || addClassToUser.isPending}
+        />
+      )}
 
             {userClasses && userClasses.length > 0 ? (
               <div className="space-y-3 mt-6">
-                {userClasses.map((uc) => (
+                {userClasses.map((uclass) => (
                   <div
-                    key={uc.id}
+                    key={uclass.id}
                     className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
                   >
                     <div className="text-white">
                       <span className="font-semibold">
-                        {uc.class.code}
+                        {uclass.class.code}
                       </span>{' '}
-                      <span className="text-gray-400">{uc.class.title}</span>
+                      <span className="text-gray-400">{uclass.class.title}</span>
                     </div>
-                    <button
-                      onClick={() => deleteClass.mutate({ id: uc.id })}
-                      className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
-                      disabled={deleteClass.isPending}
-                    >
-                      Remove
-                    </button>
                   </div>
                 ))}
               </div>
@@ -175,7 +171,7 @@ function RouteComponent() {
                   </p>
                 </div>
               )
-            )}
+            )}*/
           </div>
           </div>
 
