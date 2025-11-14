@@ -38,7 +38,9 @@ function RouteComponent() {
 if (courses == undefined){
   return "courses was undefined";
 }
+
 if (error) return <div>Error: {error.message}</div>;
+
 const numC = courses.length > 0
 
   return (
@@ -118,14 +120,8 @@ const numC = courses.length > 0
               {!courses &&(
                 <div className="bg-white/5 rounded-lg p-4">
                 <p className="text-gray-400 text-sm mb-1">Courses</p>
-                <p className="text-white font-medium">Please finish adding courses
-                <a
-                href="/profile"
-                className="inline-block bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
-              >
-                Complete Profile
-              </a>
-                </p>
+                <p className="text-white font-medium">Please finish adding courses </p>
+    
               </div>
               )}
               {courses &&(

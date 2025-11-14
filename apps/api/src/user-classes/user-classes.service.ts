@@ -19,13 +19,13 @@ export class UserClassesService {
         return this.prisma.userClass.create({ data: userClassData });
     }
 
-    async updateUserClassById(id: string, userClassData: UserClassUpdateIn) {
-        const findUserClass = await this.findOne(id);
-        if (!findUserClass) {
-            throw new HttpException('User Class not Found', 404);
-        }
-        return this.prisma.userClass.update({ where: { id: id }, data: userClassData });
+    async getUserClasses(userId: string) {
+      return this.prisma.userClass.findMany({
+        where: { userId },
+        include: { class: true },
+      });
     }
+    
     async addUserToClass(dto: UserClassCreateIn): Promise<UserClassOut> {
         const created = await this.prisma.userClass.create({
           data: {
