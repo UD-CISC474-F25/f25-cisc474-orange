@@ -13,9 +13,9 @@ function RouteComponent() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth0();
 
   const {data: currentUser, showLoading: userLoading} = useCurrentUser();
-  const userId = currentUser?.id ?? ''; // fallback to empty string
+  
 
-  const {data: courses, refetch, error, isLoadingError: coursesLoading } = useUserClasses(userId);
+  const {data: courses, refetch, error, isLoadingError: coursesLoading } = useUserClasses(currentUser?.id ?? '');
 
   if (isAuthLoading) {
     return <div> Auth Loading ...</div>;
@@ -23,9 +23,7 @@ function RouteComponent() {
   if (userLoading) {
     return <div> User Loading ...</div>;
   }
-  if (coursesLoading) {
-    return <div> Classes Loading ...</div>;
-  }
+  
   console.log(currentUser?.id )
   if (!isAuthenticated) {
     return (
@@ -35,13 +33,11 @@ function RouteComponent() {
     );
   }
 
-if (courses == undefined){
-  return "courses was undefined";
-}
+
 
 if (error) return <div>Error: {error.message}</div>;
 
-const numC = courses.length > 0
+
 
   return (
 
