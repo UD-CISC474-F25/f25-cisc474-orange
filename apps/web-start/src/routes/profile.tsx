@@ -68,14 +68,14 @@ function RouteComponent() {
     }),
     invalidateKeys: [['availabilities']],
   });
-//courses
+// courses
   const { data: userClasses, isLoading: loadingClasses } = useApiQuery<
     Array<UserClassOut & { class: ClassOut }>
   >(['userClasses'], '/user-classes/me');
 
   const addClass = useApiMutation<ClassCreateIn, UserClassOut>({
     endpoint: () => ({
-      path: '/classes/add-to-user',
+      path: '/classes/addtoUser',
       method: 'POST',
     }),
     invalidateKeys: [['userClasses']],

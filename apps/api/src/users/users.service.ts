@@ -101,7 +101,7 @@ export class UsersService {
 
   async findOne(id: string) {
     // finds user by id
-    const user = await this.prisma.user.findFirst({
+    const user = await this.prisma.user.findUnique({
       where: { id },
     });
     if (!user) {
@@ -109,6 +109,7 @@ export class UsersService {
     }
     return user;
   }
+
   findByEmail(email: string) {
     // finds user by email
     return this.prisma.user.findUnique({ where: { email } });

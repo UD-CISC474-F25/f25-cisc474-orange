@@ -1,36 +1,32 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
 import LogoutButton from '../components/LogoutButton';
-import {  useCurrentUser } from '../integrations/api';
+import {  useCurrentUser,useUserClasses } from '../integrations/api';
 
 export const Route = createFileRoute('/home')({
   component: RouteComponent,
 });
 
+//name: user.name, email: user.email, emailVerified: user.emailVerified, image: user.image, bio: user.bio,
+
 function RouteComponent() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth0();
 
-  const { data: currentUser, showLoading, isError, error } = useCurrentUser();
+  const {data: currentUser, showLoading: userLoading} = useCurrentUser();
+  const userId = currentUser?.id ?? ''; // fallback to empty string
 
+  const {data: courses, refetch, error, isLoadingError: coursesLoading } = useUserClasses(userId);
 
-  if (/*isAuthLoading || */showLoading) {
-
-  /*const createProfile = useApiMutation<UserCreateIn, UserOut>({
-    endpoint: (variables) => ({
-      path: '/users/me',
-      method: 'PATCH',
-    }),
-    invalidateKeys: [['users', 'me']],
-  });
-
-  if (isLoading) {*/
-    return (
-      <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
-      </div>
-    );
+  if (isAuthLoading) {
+    return <div> Auth Loading ...</div>;
   }
-/*
+  if (userLoading) {
+    return <div> User Loading ...</div>;
+  }
+  if (coursesLoading) {
+    return <div> Classes Loading ...</div>;
+  }
+  console.log(currentUser?.id )
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -38,8 +34,12 @@ function RouteComponent() {
       </div>
     );
   }
-*/
 
+if (courses == undefined){
+  return "courses was undefined";
+}
+if (error) return <div>Error: {error.message}</div>;
+const numC = courses.length > 0
 
   return (
 
@@ -102,11 +102,11 @@ function RouteComponent() {
                   <p className="text-white font-medium">{currentUser.bio}</p>
                 </div>
               )}
-              {user?.email_verified !== undefined && (
+              {currentUser?.emailVerified !== undefined && (
                   <div className="bg-white/5 rounded-lg p-4">
                     <p className="text-gray-400 text-sm mb-1">Email Verified</p>
                     <p className="text-white font-medium">
-                      {user.email_verified ? (
+                      {currentUser?.emailVerified ? (
                         <span className="text-green-400">✓ Verified</span>
                       ) : (
                         <span className="text-yellow-400">⚠ Not Verified</span>
@@ -114,18 +114,27 @@ function RouteComponent() {
                     </p>
                   </div>
                 )}
-              <nav>
-        <ul>
-          <li>
-            <Link to="/createClass">Add a New Course</Link>
-          </li>
-        </ul>
-      </nav>
-              {/* Where courses would go */}
-              <div className="bg-white/5 rounded-lg p-4">
+
+              {!courses &&(
+                <div className="bg-white/5 rounded-lg p-4">
+                <p className="text-gray-400 text-sm mb-1">Courses</p>
+                <p className="text-white font-medium">Please finish adding courses
+                <a
+                href="/profile"
+                className="inline-block bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+              >
+                Complete Profile
+              </a>
+                </p>
+              </div>
+              )}
+              {courses &&(
+                <div className="bg-white/5 rounded-lg p-4">
                 <p className="text-gray-400 text-sm mb-1">Courses</p>
                 <p className="text-white font-medium">Coming Soon</p>
               </div>
+              )}
+              
 
               {/* Where availability would go */}
               <div className="bg-white/5 rounded-lg p-4">

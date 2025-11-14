@@ -6,15 +6,12 @@ import { HttpException } from '@nestjs/common/exceptions/http.exception';
 @Injectable()
 export class ClassesService {
     constructor(private prisma: PrismaService) { }
-
     findAll() {
         return this.prisma.class.findMany();
     }
-
     findOne(id: string) {
         return this.prisma.class.findFirst({ where: { id } });
     }
-
     createClass(classData: ClassCreateIn) {
         return this.prisma.class.create({ data: classData });
     }

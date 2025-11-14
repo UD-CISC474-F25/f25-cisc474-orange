@@ -1,6 +1,6 @@
   import { useAuth0 } from '@auth0/auth0-react';
   import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-  import type { ClassCreateIn,UserClassCreateIn, UserClassOut,UserUpdateIn} from '@repo/api';
+  import type { ClassCreateIn,ClassOut,UserClassCreateIn, UserClassOut,UserUpdateIn} from '@repo/api';
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL as string;
   const AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE as string;
@@ -170,6 +170,18 @@
       invalidateKeys: [['userClasses']],
     });
   }
+   //query : get courses by ownerId
+   export function useUserClasses(id?: string) {
+    
+    const { request, isAuthenticated, isAuthLoading } = useApiClient();
+    const isEnabled = !!id && isAuthenticated && !isAuthLoading;
+
+    return useQuery({
+      queryKey: ['classes', id],
+      queryFn: () => request<Array<ClassOut>>(`/classes?ownerId=${id}`),
+      enabled: isEnabled,
+    });
+  }
   const addClass = async (data: ClassCreateIn) => {
     const res = await fetch('/api/classes', {
       method: 'POST',
@@ -180,8 +192,9 @@
     if (!res.ok) throw new Error('Failed to add class');
     return res.json();
   };
+ 
 
-  
+    
 
 
 

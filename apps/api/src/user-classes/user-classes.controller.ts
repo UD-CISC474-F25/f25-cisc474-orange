@@ -18,7 +18,7 @@ export class UserClassesController {
     constructor(private  userClassesService: UserClassesService) {}
     
        // @UseGuards(AuthGuard('jwt'))
-        @Get()
+        @Get('me')
         findAll() {
             return this.userClassesService.findAll();
         }

@@ -20,8 +20,7 @@ import { NotFoundException } from '@nestjs/common/exceptions/not-found.exception
 export class UsersController {
   constructor(private usersService: UsersService) { }
 
-  // @UseGuards(AuthGuard('jwt'))
-
+   @UseGuards(AuthGuard('jwt'))
   @Get('me1')
   async me1() {
     // Simulate a valid user object
@@ -45,27 +44,22 @@ export class UsersController {
 
     };
   }
-  //@UseGuards(AuthGuard('jwt'))
 
+  @UseGuards(AuthGuard('jwt'))
   @Get('me')
-  async me(@CurrentUser() auth: JwtUser) {
-    //const user = await this.usersService.findOne(auth.userId);
-    const user = await this.usersService.findOne('cmhqiu98i0002187yhwp58exa');
-    /*if (!user) {
-      throw new Error('User not found');
-    }*/
-
+  async me(@CurrentUser() auth: JwtUser ) {
+    console.log(auth);
+    if (!auth?.userId) {
+      throw new UnauthorizedException();
+    }
+    const user = await this.usersService.findOne(auth.userId);
+    
     // Return only what your client needs (include the DB id!)
-    return {
-      name: user.name,
-      email: user.email,
-      emailVerified: user.emailVerified,
-      image: user.image,
-      bio: user.bio,
-      // optionally roles, picture, etc.
-    };
+    const {id,email,name,emailVerified,image,bio} = user;
+    return  {id,email,name,emailVerified,image,bio}; 
   }
-  //@UseGuards(AuthGuard('jwt'))
+
+  @UseGuards(AuthGuard('jwt'))
   @Patch('me')
   async updateMe(@CurrentUser() auth: JwtUser, @Body() updateUserDto: UserUpdateIn) {
     if (!auth || !auth.userId) {
@@ -74,31 +68,31 @@ export class UsersController {
     return this.usersService.updateUser(auth.userId, updateUserDto);
   }
 
-  //@UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'))
   @Get()
   findAll() {
     return this.usersService.getAllUsers();
   }
 
-  //@UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'))
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);
   }
 
-  //@UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'))
   @Post()
   createUser(@Body() createUserDto: UserCreateIn) {
     return this.usersService.createUser(createUserDto);
   }
 
-  //@UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'))
   @Patch(':id')
   updateUserById(@Param('id') id: string, @Body() updateUserDto: UserUpdateIn) {
     return this.usersService.updateUser(id, updateUserDto);
   }
 
-  //@UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('jwt'))
   @Delete(':id')
   deleteUserById(@Param('id') id: string) {
     return this.usersService.deleteUserById(id);
