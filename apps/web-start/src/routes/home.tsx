@@ -14,8 +14,14 @@ function RouteComponent() {
 
   const {data: currentUser, showLoading: userLoading} = useCurrentUser();
   
+  
 
-  const {data: courses, refetch, error, isLoadingError: coursesLoading } = useUserClasses(currentUser?.id ?? '');
+  const userId = currentUser?.id;
+
+const { data: courses, refetch, error, isLoading: coursesLoading } =
+  useUserClasses(userId!, {
+    enabled: !!userId, // ⬅ prevents premature fetch
+  });
 
   if (isAuthLoading) {
     return <div> Auth Loading ...</div>;

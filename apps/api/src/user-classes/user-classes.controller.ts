@@ -23,18 +23,18 @@ export class UserClassesController {
         
         // endpoints : add class to user (table : userClasses )
         // endpoints : list all user classes (table :userClasses )
+
+        @UseGuards(AuthGuard('jwt'))
+        @Get('me')
+        getMyClasses(@CurrentUser() user: JwtUser): Promise<UserClassOut[]> {
+            return this.userClassesService.getMyClasses(user.userId);
+        }
         @UseGuards(AuthGuard('jwt'))
         @Get()
         findAll() {
             return this.userClassesService.findAll();
         }
 
-        @UseGuards(AuthGuard('jwt'))
-        @Get(':id')
-        findOne(@Param('id') id: string) {
-            return this.userClassesService.findOne(id);
-        }
-    
         @UseGuards(AuthGuard('jwt'))
         @Post()
         createUserClass(
@@ -44,6 +44,13 @@ export class UserClassesController {
             return this.userClassesService.createUserClass(user.userId, dto.classId);
           }
     
+        @UseGuards(AuthGuard('jwt'))
+        @Get(':id')
+        findOne(@Param('id') id: string) {
+            return this.userClassesService.findOne(id);
+        }
+    
+        
        @UseGuards(AuthGuard('jwt'))
         @Patch(':id')
         updateUserClassById(
@@ -59,9 +66,5 @@ export class UserClassesController {
             return this.userClassesService.deleteUserClassById(id);
         }
         
-        @UseGuards(AuthGuard('jwt'))
-        @Get('me')
-        getMyClasses(@CurrentUser() user: JwtUser): Promise<UserClassOut[]> {
-            return this.userClassesService.getMyClasses(user.userId);
-        }
+        
     }

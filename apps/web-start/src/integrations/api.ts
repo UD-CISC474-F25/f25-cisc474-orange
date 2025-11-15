@@ -170,18 +170,53 @@ export const useCreateClass = () =>
     method: 'POST',
   });
 
-export const useUserClasses = (userId: string) =>
-  useApiQuery<Array<UserClassOut>>(['userClasses', userId], `/user-classes/me?userId=${userId}`);
-
+  export const useUserClasses = (userId: string, options?: any) =>
+    useApiQuery<Array<UserClassOut>>(
+      ['userClasses', userId],
+      `/user-classes/me?userId=${userId}`,
+      options
+    );
 export const useAddClassToUser = () =>
   useApiMutation<UserClassCreateIn, UserClassOut>({
     path: '/user-classes',
     method: 'POST',
   });
-
-
-
-
+  export const useDeleteUserClass = () =>
+    useApiMutation<{ id: string }, void>({
+      endpoint: (variables) => ({
+        path: `/user-classes/${variables.id}`,
+        method: 'DELETE',
+      }),
+      invalidateKeys: [['userClasses']],
+    });
+  export const useCreateAvailability = () =>
+    useApiMutation<Omit<AvailabilityCreateIn, 'userId'>, AvailabilityOut>({
+      endpoint: () => ({
+        path: '/availabilities',
+        method: 'POST',
+      }),
+      invalidateKeys: [['availabilities']],
+    });
+  
+  // UPDATE availability
+  export const useUpdateAvailability = () =>
+    useApiMutation<AvailabilityUpdateIn & { id: string }, AvailabilityOut>({
+      endpoint: (variables) => ({
+        path: `/availabilities/${variables.id}`,
+        method: 'PATCH',
+      }),
+      invalidateKeys: [['availabilities']],
+    });
+  
+  // DELETE availability
+  export const useDeleteAvailability = () =>
+    useApiMutation<{ id: string }, void>({
+      endpoint: (variables) => ({
+        path: `/availabilities/${variables.id}`,
+        method: 'DELETE',
+      }),
+      invalidateKeys: [['availabilities']],
+    });
 
 
 
