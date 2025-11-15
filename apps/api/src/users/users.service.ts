@@ -66,14 +66,16 @@ export class UsersService {
     return user;
   }
 
-  async updateUser(id: string, data: UserUpdateIn) {
-    // updates user by id and returns updated user with classes and availabilities
+
+  async updateUser(userId: string, data: UserUpdateIn) {
     return this.prisma.user.update({
-      where: { id },
-      data,
-      include: {
-        classes: { include: { class: true } },
-        availabilities: true,
+      where: { id: userId },
+      data: {
+        name: data.name ?? undefined,
+        bio: data.bio ?? undefined,
+        email: data.email ?? undefined,
+        image: data.image ?? undefined,
+        emailVerified: data.emailVerified ?? undefined,
       },
     });
   }

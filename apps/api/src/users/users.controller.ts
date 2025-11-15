@@ -67,6 +67,7 @@ export class UsersController {
     }
     return this.usersService.updateUser(auth.userId, updateUserDto);
   }
+  
 
   @UseGuards(AuthGuard('jwt'))
   @Get()
@@ -74,6 +75,7 @@ export class UsersController {
     return this.usersService.getAllUsers();
   }
 
+  
   @UseGuards(AuthGuard('jwt'))
   @Get(':id')
   findOne(@Param('id') id: string) {

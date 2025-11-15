@@ -1,13 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useState } from 'react';
-import { useApiQuery, useApiMutation, useCurrentUser, useDeleteUserClass, useClasses, useCreateAvailability, useUpdateAvailability, useDeleteAvailability, useUserClasses, useCreateClass, useAddClassToUser } from '../integrations/api';
+import { useApiQuery, useUpdateUser, useCurrentUser, useDeleteUserClass, useClasses, useCreateAvailability, useUpdateAvailability, useDeleteAvailability, useUserClasses, useCreateClass, useAddClassToUser } from '../integrations/api';
 import type {
   AvailabilityOut,
   AvailabilityCreateIn,
   AvailabilityUpdateIn,
   UserClassOut, ClassOut, ClassCreateIn,
-  ClassUpdateIn
+  ClassUpdateIn,
+  UserOut
 } from '@repo/api';
 
 export const Route = createFileRoute('/profile')({
@@ -67,7 +68,7 @@ function RouteComponent() {
 
 
   return (
-    //isAuthenticated && (
+
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Header */}
@@ -87,6 +88,20 @@ function RouteComponent() {
               <p className="text-gray-300">{currentUser?.email}</p>
             </div>
           </div>
+
+          {/* Profile Information */}
+          <ProfileSettings currentUser={
+            currentUser
+              ? {
+                ...currentUser,
+                name: currentUser.name ?? null,
+                bio: currentUser.bio ?? null,
+                email: currentUser.email ?? null,
+                emailVerified: currentUser.emailVerified ? new Date(currentUser.emailVerified) : null,
+              }
+              : undefined
+          } />
+
           <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-white">Your Courses</h2>
@@ -467,5 +482,69 @@ function CourseForm({
         </button>
       </div>
     </form>
+  );
+}
+function ProfileSettings({ currentUser }: { currentUser: UserOut | undefined }) {
+  const updateUser = useUpdateUser();
+
+  const [name, setName] = useState(currentUser?.name ?? "");
+  const [bio, setBio] = useState(currentUser?.bio ?? "");
+  const [image, setImage] = useState(currentUser?.image ?? "");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await updateUser.mutateAsync({ name, bio, image });
+  };
+
+  return (
+    <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
+      <h2 className="text-2xl font-bold text-white mb-4">Profile Settings</h2>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+
+        {/* Image URL */}
+        <div>
+          <label className="block text-sm text-gray-300 mb-1">Profile Image URL</label>
+          <input
+            type="url"
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
+            placeholder="https://example.com/profile.jpg"
+            className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg"
+          />
+        </div>
+
+        {/* Name */}
+        <div>
+          <label className="block text-sm text-gray-300 mb-1">Name</label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your name"
+            className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg"
+          />
+        </div>
+
+        {/* Bio */}
+        <div>
+          <label className="block text-sm text-gray-300 mb-1">Bio</label>
+          <textarea
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            placeholder="Write something about yourself..."
+            className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg h-24"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={updateUser.isPending}
+          className="px-4 py-2 bg-linear-to-r from-purple-500 to-pink-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all"
+        >
+          {updateUser.isPending ? "Saving..." : "Save Changes"}
+        </button>
+      </form>
+    </div>
   );
 }
