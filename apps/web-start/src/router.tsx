@@ -27,7 +27,10 @@ export const getRouter = () => {
           clientId={import.meta.env.VITE_AUTH0_CLIENT_ID}
           authorizationParams={{
             redirect_uri: redirect_uri,
+            audience: import.meta.env.VITE_AUTH0_AUDIENCE,
           }}
+          cacheLocation="localstorage"
+          useRefreshTokens={true}
         >
           <TanstackQuery.Provider {...rqContext}>
             {props.children}
