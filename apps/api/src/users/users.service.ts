@@ -8,11 +8,30 @@ export class UsersService {
   constructor(private prisma: PrismaService) { }
 
   findAll() {
-    return this.prisma.user.findMany();
+    return this.prisma.user.findMany({
+      include: {
+        classes: {
+          include: {
+            class: true
+          }
+        },
+        availabilities: true
+      }
+    });
   }
 
   findOne(id: string) {
-    return this.prisma.user.findFirst({ where: { id } });
+    return this.prisma.user.findFirst({
+      where: { id },
+      include: {
+        classes: {
+          include: {
+            class: true
+          }
+        },
+        availabilities: true
+      }
+    });
   }
 
   findByEmail(email: string) {

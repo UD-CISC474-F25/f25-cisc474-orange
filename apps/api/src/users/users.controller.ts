@@ -19,7 +19,7 @@ import { UserCreateIn, UserUpdateIn } from '@repo/api/users';
 export class UsersController {
   constructor(private usersService: UsersService) { }
 
-  @UseGuards(AuthGuard('jwt'))
+ @UseGuards(AuthGuard('jwt'))
   @Get('me')
   async me(@CurrentUser() auth: JwtUser) {
     console.log(auth);
@@ -30,13 +30,16 @@ export class UsersController {
     if (!user) {
       throw new Error('User not found');
     }
-    // Return only what your client needs (include the DB id!)
+    // Return everything needed for matching
     return {
       id: user.id,
       name: user.name,
       email: user.email,
       emailVerified: user.emailVerified,
-      // optionally roles, picture, etc.
+      bio: user.bio,
+      image: user.image,
+      classes: user.classes,
+      availabilities: user.availabilities,
     };
   }
 

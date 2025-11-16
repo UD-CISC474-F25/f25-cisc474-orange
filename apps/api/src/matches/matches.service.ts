@@ -34,4 +34,22 @@ export class MatchesService {
         }
         return this.prisma.match.delete({ where: { id: id } })
     }
+
+    async findUserMatches(userId: string) {
+        const matches = await this.prisma.match.findMany({
+            where: {
+                OR: [
+                    { initiatorId: userId },
+                    { receiverId: userId }
+                ]
+            },
+            include: {
+                initiator: true,
+                receiver: true,
+                class: true
+            }
+        });
+
+        return matches;
+    }
 }
