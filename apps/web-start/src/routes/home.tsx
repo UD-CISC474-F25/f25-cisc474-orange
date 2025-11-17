@@ -16,11 +16,12 @@ function RouteComponent() {
   const currentUser = currentUserQuery.data;
 const userLoading = currentUserQuery.showLoading;
 const userId = currentUser?.id;
-  const { data: availabilities, isLoading: availabilitiesLoading } = useApiQuery<Array<AvailabilityOut>>(['availabilities', userId], `/availabilities/me?userId=${userId}`);
+
   const { data: userClasses, isLoading: coursesLoading } = useUserClasses(userId!, {
     enabled: !!userId,
   });
-
+  const { data: availabilities, isLoading: loadingAvailabilities } =
+  useApiQuery<Array<AvailabilityOut>>(['availabilities'], '/availabilities/me');
 
   const DAYS_OF_WEEK = [
     'Monday',

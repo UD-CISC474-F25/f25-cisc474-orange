@@ -43,7 +43,7 @@ function RouteComponent() {
 
   // Fetch user's availabilities
   const { data: availabilities, isLoading: loadingAvailabilities } =
-    useApiQuery<AvailabilityOut[]>(['availabilities'], '/availabilities/me');
+    useApiQuery<Array<AvailabilityOut>>(['availabilities'], '/availabilities/me');
 
   // Create availability mutation
   const createAvailability = useApiMutation<
@@ -384,7 +384,7 @@ function CourseForm({
   onSubmit: (data: { code: string; title?: string; existingId?: string }) => Promise<void>;
   onCancel: () => void;
   isLoading: boolean;
-  existingClasses: ClassOut[];
+  existingClasses: Array<ClassOut>;
 }) {
 
   const [mode, setMode] = useState<"existing" | "new">("existing");
