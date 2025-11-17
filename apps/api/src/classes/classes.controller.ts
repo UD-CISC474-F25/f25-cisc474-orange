@@ -37,13 +37,13 @@ export class ClassesController {
         return this.classesService.createClass(createClassDto);
     }
 
-    //@UseGuards(AuthGuard('jwt'))
+    @UseGuards(AuthGuard('jwt'))
     @Patch(':id')
     updateClassById(@Param('id') id: string, @Body() updateClassDto: ClassUpdateIn) {
         return this.classesService.updateClassById(id, updateClassDto);
     }
 
-    //@UseGuards(AuthGuard('jwt'))
+    @UseGuards(AuthGuard('jwt'))
     @Delete(':id')
     deleteClassById(@Param('id') id: string) {
         return this.classesService.deleteClassById(id);
