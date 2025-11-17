@@ -17,9 +17,7 @@ function RouteComponent() {
 const userLoading = currentUserQuery.showLoading;
 const userId = currentUser?.id;
 
-  const { data: userClasses, isLoading: coursesLoading } = useUserClasses(userId!, {
-    enabled: !!userId,
-  });
+ // const { data: userClasses, isLoading: coursesLoading } = useUserClasses(currentUser?.id || 'User not found');
   const { data: availabilities, isLoading: loadingAvailabilities } =
   useApiQuery<Array<AvailabilityOut>>(['availabilities'], '/availabilities/me');
 
@@ -130,9 +128,9 @@ const userId = currentUser?.id;
               <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
                 <h2 className="text-2xl font-bold text-white mb-4">Your Courses</h2>
 
-                {userClasses && userClasses.length > 0 ? (
+                {currentUser?.classes && currentUser.classes.length > 0 ? (
                   <div className="space-y-3">
-                    {userClasses.map((uclass) => (
+                    {currentUser.classes.map((uclass) => (
                       <div
                         key={uclass.id}
                         className="bg-white/5 rounded-lg p-4 text-white"
@@ -150,12 +148,15 @@ const userId = currentUser?.id;
                   <div className="text-gray-400">You have not joined any classes yet.</div>
                 )}
               </div>
-
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
+                <h2 className="text-2xl font-bold text-white mb-4">Your Avaliablities</h2>
 
               {availabilities?.map((a) => {
                 if (!a.dayOfWeek || !a.startTime || !a.endTime) return null;
 
                 return (
+                  
+                    
                   <div
                     key={a.id}
                     className="bg-white/5 rounded-lg p-4 text-white space-y-1"
@@ -165,8 +166,11 @@ const userId = currentUser?.id;
                       {a.startTime} → {a.endTime}
                     </div>
                   </div>
+
                 );
+                
               })}
+                                </div>
             </div>
           </div>
         </div>
