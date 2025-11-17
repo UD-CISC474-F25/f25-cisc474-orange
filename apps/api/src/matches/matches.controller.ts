@@ -7,7 +7,10 @@ import {
     Param,
     Post,
     Delete,
+    UnauthorizedException,
 } from '@nestjs/common';
+import { CurrentUser } from 'src/auth/current-user.decorator';
+import { JwtUser } from 'src/auth/jwt.strategy';
 import { MatchesService } from './matches.service';
 import { AuthGuard } from '@nestjs/passport';
 import { MatchCreateIn, MatchUpdateIn } from '@repo/api/matches';
@@ -20,6 +23,17 @@ export class MatchesController {
     @Get()
     findAll() {
         return this.matchesService.findAll();
+    }
+
+    @UseGuards(AuthGuard('jwt'))
+    @Get('me')
+    async findMyMatches(@CurrentUser() auth: JwtUser) {
+        console.log(auth);
+        if (!auth || !auth.userId) {
+            throw new UnauthorizedException();
+        }
+
+        return this.matchesService.findUserMatches(auth.userId);
     }
 
     @UseGuards(AuthGuard('jwt'))

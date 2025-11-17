@@ -9,107 +9,31 @@ export class UsersService {
   constructor(private prisma: PrismaService) { }
   
 
-  async findOrCreateUser(auth0User: {
-    // Auth0 user object
-    sub: string;
-    email?: string;
-    name?: string;
-    picture?: string;
-  }) {
-    
-    const existingAuth = await this.prisma.authentication.findUnique({
-      where: {
-        provider_providerId: {
-          provider: 'auth0',
-          providerId: auth0User.sub,
-        },
-      },
-      include: { user: true },
-    });
-
-    if (existingAuth) {
-      return existingAuth.user;
-    }
-
-    const newUser = await this.prisma.user.create({
-      data: {
-        name: auth0User.name ?? '-',
-        email: auth0User.email ?? '-',
-        image: auth0User.picture ?? '-',
-        authentications: {
-          create: {
-            provider: 'auth0',
-            providerId: auth0User.sub,
-          },
-        },
-      },
-      include: { authentications: true },
-    });
-
-    return newUser;
-  }
-
-  async createUser(data: UserCreateIn) {
-    return this.prisma.user.create({ data });
-  }
-  
-  async getUserById(id: string) {
-    const user = await this.prisma.user.findUnique({
-      // retrieves user by id with classes and availabilities
-      where: { id },
-      include: {
-        classes: { include: { class: true } },
-        availabilities: true,
-      },
-    });
-    if (!user) throw new NotFoundException('User not found');
-    return user;
-  }
-
-
-  async updateUser(userId: string, data: UserUpdateIn) {
-    return this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        name: data.name ?? undefined,
-        bio: data.bio ?? undefined,
-        email: data.email ?? undefined,
-        image: data.image ?? undefined,
-        emailVerified: data.emailVerified ?? undefined,
-      },
-    });
-  }
-
-  
-  async getAllUsers() {
-    // retrieves all users with their classes and availabilities
+  findAll() {
     return this.prisma.user.findMany({
       include: {
-        classes: { include: { class: true } },
-        availabilities: true,
-      },
+        classes: {
+          include: {
+            class: true
+          }
+        },
+        availabilities: true
+      }
     });
   }
-/*
-  async findOrCreateByEmail(email: string, data: UserCreateIn) {
-    // finds user by email or creates a new one if not found
-  let user = await this.findByEmail(email);
-  if (!user) {
-    user = await this.prisma.user.create({ data });
-  }
-  return user;
-}*/
 
-
-  async findOne(id: string) {
-    // finds user by id
-    const user = await this.prisma.user.findUnique({
+  findOne(id: string) {
+    return this.prisma.user.findFirst({
       where: { id },
+      include: {
+        classes: {
+          include: {
+            class: true
+          }
+        },
+        availabilities: true
+      }
     });
-    if (!user) {
-      throw new NotFoundException(`User with id ${id} not found`);
-    }
-    return user;
   }
 
   findByEmail(email: string) {

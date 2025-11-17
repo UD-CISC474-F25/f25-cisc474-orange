@@ -1,16 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useState } from 'react';
-import { useApiQuery, useUpdateUser, useCurrentUser, useDeleteUserClass, useClasses, useCreateAvailability, useUpdateAvailability, useDeleteAvailability, useUserClasses, useCreateClass, useAddClassToUser } from '../integrations/api';
+import { useApiQuery, useApiMutation, useUpdateUser,useCurrentUser,useCreateClass ,useAddClassToUser,useClasses,useDeleteUserClass} from '../integrations/api';
 import type {
   AvailabilityOut,
   AvailabilityCreateIn,
+  
   AvailabilityUpdateIn,
-  UserClassOut, ClassOut, ClassCreateIn,
-  ClassUpdateIn,
-  UserOut
-} from '@repo/api';
+} from '../../../../packages/api/src/availabilities';
 
+import type {UserOut} from '../../../../packages/api/src/users';
+import type {ClassOut} from '../../../../packages/api/src/classes';
 export const Route = createFileRoute('/profile')({
   component: RouteComponent,
 });
@@ -24,41 +24,61 @@ const DAYS_OF_WEEK = [
   'Saturday',
   'Sunday',
 ];
-
+// const { data: userClasses, isLoading: loadingClasses } = useApiQuery<
+// Array<UserClassOut & { class: ClassOut }>>(['userClasses'], '/user-classes/me');
+// classes flow, user clicks the dropdown button, finds all classes alr in class table, 
+  // if the class user wants isnt available, create a new class, add the relation to userclasses
+  // display classes in userclasses, and should also pop up in the dropdown 
 function RouteComponent() {
-  //const { user, isAuthenticated, isLoading: authLoading } = useAuth0();
-  const { data: currentUser } = useCurrentUser()
-  const [isAddingAvailability, setIsAddingAvailability] = useState(false);
-  const [editingIdAvalability, setEditingIdAvailability] = useState<string | null>(null);
-  const [isAddingCourse, setIsAddingCourse] = useState(false);
   const [editingIdCourse, setEditingIdCourse] = useState<string | null>(null);
   const createClass = useCreateClass();
   const addClassToUser = useAddClassToUser();
-  const createAvailability = useCreateAvailability();
-  const updateAvailability = useUpdateAvailability();
-  const deleteAvailability = useDeleteAvailability();
   const { data: allClasses = [] } = useClasses(); // get all classes available to stop 
   const deleteUserClass = useDeleteUserClass();
+  const [isAddingCourse, setIsAddingCourse] = useState(false);
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth0();
+  const [isAddingAvailability, setIsAddingAvailability] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const currentUser = useCurrentUser()
 
-
-  // classes flow, user clicks the dropdown button, finds all classes alr in class table, 
-  // if the class user wants isnt available, create a new class, add the relation to userclasses
-  // display classes in userclasses, and should also pop up in the dropdown 
-
-  const { data: userClasses, isLoading: loadingClasses } = useApiQuery<
-    Array<UserClassOut & { class: ClassOut }>>(['userClasses'], '/user-classes/me');
+  // Fetch user's availabilities
   const { data: availabilities, isLoading: loadingAvailabilities } =
-    useApiQuery<Array<AvailabilityOut>>(['availabilities'], '/availabilities/me');
+    useApiQuery<AvailabilityOut[]>(['availabilities'], '/availabilities/me');
 
+  // Create availability mutation
+  const createAvailability = useApiMutation<
+    Omit<AvailabilityCreateIn, 'userId'>,
+    AvailabilityOut
+  >({
+    endpoint: () => ({
+      path: '/availabilities',
+      method: 'POST',
+    }),
+    invalidateKeys: [['availabilities']],
+  });
 
+  // Update availability mutation
+  const updateAvailability = useApiMutation<
+    AvailabilityUpdateIn & { id: string },
+    AvailabilityOut
+  >({
+    endpoint: (variables) => ({
+      path: `/availabilities/${variables.id}`,
+      method: 'PATCH',
+    }),
+    invalidateKeys: [['availabilities']],
+  });
 
-  // endpoints : fetch all classes (table : classes), mutation api.ts -> 
-  // endpoints : create a class (table: classes ), mutation api.ts -> 
-  // endpoints : list all user classes (table :userClasses ) api.ts -> 
-  // endpoints : add class to user (table : userClasses ) api.ts -> 
+  // Delete availability mutation
+  const deleteAvailability = useApiMutation<{ id: string }, void>({
+    endpoint: (variables) => ({
+      path: `/availabilities/${variables.id}`,
+      method: 'DELETE',
+    }),
+    invalidateKeys: [['availabilities']],
+  });
 
-
-  if (loadingAvailabilities || loadingClasses) {
+  if (authLoading || loadingAvailabilities) {
     return (
       <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>
@@ -66,137 +86,123 @@ function RouteComponent() {
     );
   }
 
-
   return (
-
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
+        {/* HEADER */}
         <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
-          <div className="flex items-center gap-4">
-            {currentUser?.image && (
-              <img
-                src={currentUser.image}
-                alt="Profile"
-                className="w-20 h-20 rounded-full border-4 border-cyan-400/50"
-              />
-            )}
-            <div>
-              <h1 className="text-3xl font-bold text-white mb-1">
-                {currentUser?.name || 'User'}
-              </h1>
-              <p className="text-gray-300">{currentUser?.email}</p>
-            </div>
-          </div>
+          
 
-          {/* Profile Information */}
-          <ProfileSettings currentUser={
-            currentUser
-              ? {
-                ...currentUser,
-                name: currentUser.name ?? null,
-                bio: currentUser.bio ?? null,
-                email: currentUser.email ?? null,
-                emailVerified: currentUser.emailVerified ? new Date(currentUser.emailVerified) : null,
-              }
-              : undefined
-          } />
-
-          <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-white">Your Courses</h2>
-              {!isAddingCourse && (
-                <button
-                  onClick={() => setIsAddingCourse(true)}
-                  className="px-4 py-2 bg-linear-to-r from-emerald-500 to-green-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all duration-200"
-                >
-                  + Add Course
-                </button>
-              )}
-            </div>
-
-
-            {isAddingCourse && (
-              <CourseForm
-                existingClasses={allClasses}
-                onSubmit={async (data) => {
-                  let classId: string;
-
-                  if (data.existingId) {
-                    // user selected an existing class
-                    classId = data.existingId;
-                  } else {
-                    // user is creating a new class
-                    const created = await createClass.mutateAsync({
-                      code: data.code,
-                      title: data.title!,
-                    });
-                    classId = created.id;
+          
+          <ProfileSettings
+            currentUser={
+              currentUser.data
+                ? {
+                  id: currentUser.data.id,
+                  name: currentUser.data.name ?? null,
+                  bio: currentUser.data.bio ?? null,
+                  email: currentUser.data.email ?? null,
+                  emailVerified: currentUser.data.emailVerified
+                    ? new Date(currentUser.data.emailVerified)
+                    : null,
+                  image: currentUser.data.image ?? null,
+                  classes: currentUser.data.classes ?? [],
+                  availabilities: currentUser.data.availabilities ?? [],
                   }
-
-                  await addClassToUser.mutateAsync({ classId });
-                  setIsAddingCourse(false);
-                }}
-                onCancel={() => setIsAddingCourse(false)}
-                isLoading={createClass.isPending || addClassToUser.isPending}
-              />)}
-
-            {userClasses && userClasses.length > 0 ? (
-              <div className="space-y-3 mt-6">
-                {userClasses.map((uclass) => (
-                  <div
-                    key={uclass.id}
-                    className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
-                  >
-                    <div className="text-white">
-                      <span className="font-semibold">
-                        {uclass.class.code}
-                      </span>{' '}
-                      <span className="text-gray-400">{uclass.class.title}</span>
-                    </div>
-                    <button
-                      onClick={() => deleteUserClass.mutate({ id: uclass.id })}
-                      disabled={deleteUserClass.isPending}
-                      className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
-                    >
-                      Delete
-                    </button>
-                  </div>
-
-                ))}
-
-              </div>
-
-            ) : (
-              !isAddingCourse && (
-                <div className="text-center py-12 text-gray-400">
-                  <p className="mb-4">You haven't added any courses yet.</p>
-                  <p className="text-sm">
-                    Add courses to connect with others taking the same classes.
-                  </p>
-                </div>
-              )
-            )}
-          </div>
+                : undefined
+            }
+          />
         </div>
 
-        {/* Availability Section */}
+        
+        <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-white">Your Courses</h2>
+
+            {!isAddingCourse && (
+              <button
+                onClick={() => setIsAddingCourse(true)}
+                className="px-4 py-2 bg-linear-to-r from-emerald-500 to-green-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all duration-200"
+              >
+                + Add Course
+              </button>
+            )}
+          </div>
+
+          {isAddingCourse && (
+            <CourseForm
+              existingClasses={allClasses}
+              onSubmit={async (data) => {
+                let classId: string;
+
+                if (data.existingId) {
+                  classId = data.existingId;
+                } else {
+                  const created = await createClass.mutateAsync({
+                    code: data.code,
+                    title: data.title!,
+                  });
+                  classId = created.id;
+                }
+
+                await addClassToUser.mutateAsync({ classId });
+                setIsAddingCourse(false);
+              }}
+              onCancel={() => setIsAddingCourse(false)}
+              isLoading={createClass.isPending || addClassToUser.isPending}
+            />
+          )}
+
+          
+          {Array.isArray(currentUser?.data?.classes) && currentUser?.data?.classes.length > 0 ? (
+            <div className="space-y-3 mt-6">
+              {currentUser.data.classes.map((uclass: any) => (
+                <div
+                  key={uclass.id}
+                  className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
+                >
+                  <div className="text-white">
+                    <span className="font-semibold">{uclass.class.code}</span>{' '}
+                    <span className="text-gray-400">{uclass.class.title}</span>
+                  </div>
+
+                  <button
+                    onClick={() => deleteUserClass.mutate({ id: uclass.id })}
+                    disabled={deleteUserClass.isPending}
+                    className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            !isAddingCourse && (
+              <div className="text-center py-12 text-gray-400">
+                <p className="mb-4">You haven't added any courses yet.</p>
+                <p className="text-sm">
+                  Add courses to connect with others taking the same classes.
+                </p>
+              </div>
+            )
+          )}
+        </div>
+
+        {/* AVAILABILITY SECTION */}
         <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-white">
-              Your Availability
-            </h2>
+            <h2 className="text-2xl font-bold text-white">Your Availability</h2>
+
             {!isAddingAvailability && (
               <button
                 onClick={() => setIsAddingAvailability(true)}
-                className="px-4 py-2 bg-linear-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+                className="px-4 py-2 bg-linear-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all duration-200"
               >
                 + Add Availability
               </button>
             )}
           </div>
 
-          {/* Add Availability Form */}
           {isAddingAvailability && (
             <AvailabilityForm
               onSubmit={async (data) => {
@@ -208,7 +214,6 @@ function RouteComponent() {
             />
           )}
 
-          {/* Availability List */}
           {availabilities && availabilities.length > 0 ? (
             <div className="space-y-3 mt-6">
               {availabilities.map((availability) => (
@@ -216,7 +221,7 @@ function RouteComponent() {
                   key={availability.id}
                   className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
                 >
-                  {editingIdAvalability === availability.id ? (
+                  {editingId === availability.id ? (
                     <AvailabilityForm
                       initialData={availability}
                       onSubmit={async (data) => {
@@ -224,9 +229,9 @@ function RouteComponent() {
                           id: availability.id,
                           ...data,
                         });
-                        setEditingIdAvailability(null);
+                        setEditingId(null);
                       }}
-                      onCancel={() => setEditingIdAvailability(null)}
+                      onCancel={() => setEditingId(null)}
                       isLoading={updateAvailability.isPending}
                     />
                   ) : (
@@ -236,12 +241,13 @@ function RouteComponent() {
                           {availability.dayOfWeek}
                         </span>
                         <span className="text-gray-400 ml-4">
-                          {availability.startTime} - {availability.endTime}
+                          {availability.startTime} – {availability.endTime}
                         </span>
                       </div>
+
                       <div className="flex gap-2">
                         <button
-                          onClick={() => setEditingIdAvailability(availability.id)}
+                          onClick={() => setEditingId(availability.id)}
                           className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
                         >
                           Edit
@@ -250,8 +256,8 @@ function RouteComponent() {
                           onClick={() =>
                             deleteAvailability.mutate({ id: availability.id })
                           }
-                          className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
                           disabled={deleteAvailability.isPending}
+                          className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
                         >
                           Delete
                         </button>
@@ -265,18 +271,14 @@ function RouteComponent() {
             !isAddingAvailability && (
               <div className="text-center py-12 text-gray-400">
                 <p className="mb-4">No availability set yet</p>
-                <p className="text-sm">
-                  Add your availability to help others find time to study with
-                  you
-                </p>
+                <p className="text-sm">Add your availability to help others study with you</p>
               </div>
             )
           )}
         </div>
       </div>
     </div>
-  )
-    ;
+  );
 }
 
 // Availability Form Component

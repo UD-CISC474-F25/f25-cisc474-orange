@@ -17,6 +17,21 @@ export const UserOut = z.object({
     emailVerified: z.coerce.date().nullable(),
     image: z.string().nullable().optional(),
     bio: z.string().nullable().optional(),
+    classes: z.array(z.object({
+        id: z.string(),
+        classId: z.string(),
+        class: z.object({
+            id: z.string(),
+            code: z.string(),
+            title: z.string(),
+        }),
+    })).optional(),
+    availabilities: z.array(z.object({
+        id: z.string(),
+        dayOfWeek: z.string(),
+        startTime: z.string(),
+        endTime: z.string(),
+    })).optional(),
 });
 export type UserOut = z.infer<typeof UserOut>;
 

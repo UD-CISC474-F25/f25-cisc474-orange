@@ -13,50 +13,34 @@ import { UsersService } from './users.service';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import { JwtUser } from 'src/auth/jwt.strategy';
 import { AuthGuard } from '@nestjs/passport';
-import { UserCreateIn, UserUpdateIn, UserOut} from '@repo/api/users';
-import { NotFoundException } from '@nestjs/common/exceptions/not-found.exception';
+import { UserCreateIn, UserUpdateIn } from '@repo/api/users';
 
 @Controller('users')
 export class UsersController {
   constructor(private usersService: UsersService) { }
 
-   @UseGuards(AuthGuard('jwt'))
-  @Get('me1')
-  async me1() {
-    // Simulate a valid user object
-    const auth = { userId: 'test-user-id' };
+ @UseGuards(AuthGuard('jwt'))
+  @Get('me')
+  async me(@CurrentUser() auth: JwtUser) {
     console.log(auth);
     if (!auth || !auth.userId) {
       throw new UnauthorizedException();
     }
-    // Simulate a user from DB
-    const user = {
-      id: 'test-user-id',
-      name: 'Test User',
-      email: 'test@example.com',
-      emailVerified: true,
-    };
+    const user = await this.usersService.findOne(auth.userId);
+    if (!user) {
+      throw new Error('User not found');
+    }
+    // Return everything needed for matching
     return {
       id: user.id,
       name: user.name,
       email: user.email,
       emailVerified: user.emailVerified,
-
+      bio: user.bio,
+      image: user.image,
+      classes: user.classes,
+      availabilities: user.availabilities,
     };
-  }
-
-  @UseGuards(AuthGuard('jwt'))
-  @Get('me')
-  async me(@CurrentUser() auth: JwtUser ) {
-    console.log(auth);
-    if (!auth?.userId) {
-      throw new UnauthorizedException();
-    }
-    const user = await this.usersService.findOne(auth.userId);
-    
-    // Return only what your client needs (include the DB id!)
-    const {id,email,name,emailVerified,image,bio} = user;
-    return  {id,email,name,emailVerified,image,bio}; 
   }
 
   @UseGuards(AuthGuard('jwt'))
@@ -65,17 +49,15 @@ export class UsersController {
     if (!auth || !auth.userId) {
       throw new UnauthorizedException();
     }
-    return this.usersService.updateUser(auth.userId, updateUserDto);
+    return this.usersService.updateUserById(auth.userId, updateUserDto);
   }
-  
 
   @UseGuards(AuthGuard('jwt'))
   @Get()
   findAll() {
-    return this.usersService.getAllUsers();
+    return this.usersService.findAll();
   }
 
-  
   @UseGuards(AuthGuard('jwt'))
   @Get(':id')
   findOne(@Param('id') id: string) {
@@ -91,7 +73,7 @@ export class UsersController {
   @UseGuards(AuthGuard('jwt'))
   @Patch(':id')
   updateUserById(@Param('id') id: string, @Body() updateUserDto: UserUpdateIn) {
-    return this.usersService.updateUser(id, updateUserDto);
+    return this.usersService.updateUserById(id, updateUserDto);
   }
 
   @UseGuards(AuthGuard('jwt'))

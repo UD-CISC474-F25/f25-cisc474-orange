@@ -138,11 +138,26 @@ export type CurrentUser = {
   id: string;
   name?: string | null;
   email?: string | null;
-  emailVerified?: string | null;
-  image?: string | null;
+  emailVerified?: Date | null;
   bio?: string | null;
-  // example additional field
+  image?: string | null;
+  classes?: Array<{
+    id: string;
+    classId: string;
+    class: {
+      id: string;
+      code: string;
+      title: string;
+    };
+  }>;
+  availabilities?: Array<{
+    id: string;
+    dayOfWeek: string;
+    startTime: string;
+    endTime: string;
+  }>;
 };
+
 
 export function useCurrentUser(opts?: { scope?: string }) {
   return useApiQuery<CurrentUser>(['users', 'me'], '/users/me', {

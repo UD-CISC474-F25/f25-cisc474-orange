@@ -12,8 +12,10 @@ export const Route = createFileRoute('/home')({
 
 function RouteComponent() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth0();
-  const { data: currentUser, showLoading: userLoading } = useCurrentUser();
-  const userId = currentUser?.id;
+  const currentUserQuery = useCurrentUser();
+  const currentUser = currentUserQuery.data;
+const userLoading = currentUserQuery.showLoading;
+const userId = currentUser?.id;
   const { data: availabilities, isLoading: availabilitiesLoading } = useApiQuery<Array<AvailabilityOut>>(['availabilities', userId], `/availabilities/me?userId=${userId}`);
   const { data: userClasses, isLoading: coursesLoading } = useUserClasses(userId!, {
     enabled: !!userId,
