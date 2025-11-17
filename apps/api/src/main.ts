@@ -8,7 +8,10 @@ async function bootstrap() {
     origin: [
       'http://localhost:3001',
       'https://f25-cisc474-orange.jpnewton818.workers.dev',
+      'https://f25-cisc474-orange.onrender.com',
     ],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
   });
 
