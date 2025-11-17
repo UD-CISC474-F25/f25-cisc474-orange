@@ -1,32 +1,36 @@
-const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth0();
-    const { user: dbUser, isLoading: isDbLoading } = useAuth();
+import { useAuth0 } from '@auth0/auth0-react';
+import { useApiMutation } from '../integrations/api';
+import { UserCreateIn, UserOut } from '../../../../packages/api/src/users';
 
-    const createProfile = useApiMutation<UserCreateIn, UserOut>({
-        endpoint: (variables) => ({
-            path: '/users/me',
-            method: 'PATCH',
-        }),
-        invalidateKeys: [['users', 'me']],
-    });
 
-    // Create user in database if there isn't one yet
-    useEffect(() => {
-        if (isAuthenticated && user && !dbUser) {
-            createProfile.mutate({
-                name: user.name || '',
-                email: user.email || '',
-                image: user.picture || '',
-            });
-        }
-    }, [isAuthenticated, user, dbUser]);
 
-    if (isAuthLoading || isDbLoading) {
-        return (
-            <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-                <div className="text-white text-xl">Loading...</div>
-            </div>
-        );
-    }
+export const Route = createFileRoute('/home')({
+  component: RouteComponent,
+});
+
+function RouteComponent() {
+  const { user, isAuthenticated, isLoading } = useAuth0();
+
+
+  const createProfile = useApiMutation<UserCreateIn, UserOut>({
+    endpoint: (variables) => ({
+      path: '/users/me',
+      method: 'PATCH',
+    }),
+    invalidateKeys: [['users', 'me']],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
+
+
+
+
 
     return (
         isAuthenticated && (
