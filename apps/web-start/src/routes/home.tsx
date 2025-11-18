@@ -5,7 +5,6 @@ import { useAuth0 } from '@auth0/auth0-react';
 import { UserCreateIn, UserOut } from '../../../../packages/api/src/users';
 import {AvailabilityOut} from '../../../../packages/api/src/availabilities';
 import { useApiMutation, useApiQuery } from '../integrations/api';
- 
 import { useAuth } from '../hooks/useAuth';
 
 export const Route = createFileRoute('/home')({
@@ -16,7 +15,7 @@ export const Route = createFileRoute('/home')({
 function RouteComponent() {
   const { user, isAuthenticated, isLoading } = useAuth0();
     
-    const { user: dbUser, isLoading: isDbLoading } = useAuth();
+  const { user: dbUser, isLoading: isDbLoading } = useAuth();
 
   const createProfile = useApiMutation<UserCreateIn, UserOut>({
     endpoint: (variables) => ({
@@ -25,7 +24,18 @@ function RouteComponent() {
     }),
     invalidateKeys: [['users', 'me']],
   });
-  const { data: availabilities, isLoading: loadingAvailabilities } = useApiQuery<Array<AvailabilityOut>>(['availabilities'], '/availabilities/me');
+  
+  
+  // Create user in database if there isn't one yet
+useEffect(() => {
+  if (isAuthenticated && user && !dbUser) {
+      createProfile.mutate({
+          name: user.name || '',
+          email: user.email || '',
+          image: user.picture || '',
+      });
+  }
+}, [isAuthenticated, user, dbUser]);
 
 
   if (isLoading) {
@@ -35,17 +45,7 @@ function RouteComponent() {
       </div>
     );
   }
-    // Create user in database if there isn't one yet
-    useEffect(() => {
-        if (isAuthenticated && user && !dbUser) {
-            createProfile.mutate({
-                name: user.name || '',
-                email: user.email || '',
-                image: user.picture || '',
-            });
-        }
-    }, [isAuthenticated, user, dbUser]);
-
+    
   return (
 
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
@@ -146,7 +146,7 @@ function RouteComponent() {
               <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
                 <h2 className="text-2xl font-bold text-white mb-4">Your Avaliablities</h2>
 
-              {availabilities?.map((a) => {
+              {dbUser?.availabilities?.map((a) => {
                 if (!a.dayOfWeek || !a.startTime || !a.endTime) return null;
 
                 return (
