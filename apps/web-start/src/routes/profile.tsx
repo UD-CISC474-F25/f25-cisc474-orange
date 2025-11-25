@@ -8,7 +8,7 @@ import type {
   
   AvailabilityUpdateIn,
 } from '../../../../packages/api/src/availabilities';
-
+ import { useAuth } from '../hooks/useAuth';
 import type {UserOut} from '../../../../packages/api/src/users';
 import type {ClassOut} from '../../../../packages/api/src/classes';
 export const Route = createFileRoute('/profile')({
@@ -30,21 +30,21 @@ const DAYS_OF_WEEK = [
   // if the class user wants isnt available, create a new class, add the relation to userclasses
   // display classes in userclasses, and should also pop up in the dropdown 
 function RouteComponent() {
+  
+  const { user: dbUser, isLoading: isDbLoading } = useAuth();
   const [editingIdCourse, setEditingIdCourse] = useState<string | null>(null);
   const createClass = useCreateClass();
   const addClassToUser = useAddClassToUser();
   const { data: allClasses = [] } = useClasses(); // get all classes available to stop 
   const deleteUserClass = useDeleteUserClass();
   const [isAddingCourse, setIsAddingCourse] = useState(false);
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth0();
+  
   const [isAddingAvailability, setIsAddingAvailability] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const currentUser = useCurrentUser()
+  
 
-  // Fetch user's availabilities
-  const { data: availabilities, isLoading: loadingAvailabilities } =
-    useApiQuery<Array<AvailabilityOut>>(['availabilities'], '/availabilities/me');
-
+  
+  
   // Create availability mutation
   const createAvailability = useApiMutation<
     Omit<AvailabilityCreateIn, 'userId'>,
@@ -78,13 +78,13 @@ function RouteComponent() {
     invalidateKeys: [['availabilities']],
   });
 
-  if (authLoading || loadingAvailabilities) {
+ /* if (authLoading || loadingAvailabilities) {
     return (
       <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>
       </div>
     );
-  }
+  }*/
 
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
@@ -96,18 +96,18 @@ function RouteComponent() {
           
           <ProfileSettings
             currentUser={
-              currentUser.data
+              dbUser
                 ? {
-                  id: currentUser.data.id,
-                  name: currentUser.data.name ?? null,
-                  bio: currentUser.data.bio ?? null,
-                  email: currentUser.data.email ?? null,
-                  emailVerified: currentUser.data.emailVerified
-                    ? new Date(currentUser.data.emailVerified)
+                  id: dbUser.id,
+                  name: dbUser.name ?? null,
+                  bio: dbUser.bio ?? null,
+                  email: dbUser.email ?? null,
+                  emailVerified: dbUser.emailVerified
+                    ? new Date(dbUser.emailVerified)
                     : null,
-                  image: currentUser.data.image ?? null,
-                  classes: currentUser.data.classes ?? [],
-                  availabilities: currentUser.data.availabilities ?? [],
+                  image: dbUser.image ?? null,
+                  classes: dbUser.classes ?? [],
+                  availabilities: dbUser.availabilities ?? [],
                   }
                 : undefined
             }
@@ -145,7 +145,7 @@ function RouteComponent() {
                   classId = created.id;
                 }
 
-                await addClassToUser.mutateAsync({ classId });
+                await addClassToUser.mutateAsync({ userId: dbUser?.id || '',classId });
                 setIsAddingCourse(false);
               }}
               onCancel={() => setIsAddingCourse(false)}
@@ -154,9 +154,9 @@ function RouteComponent() {
           )}
 
           
-          {Array.isArray(currentUser?.data?.classes) && currentUser?.data?.classes.length > 0 ? (
+          {Array.isArray(dbUser?.classes) && dbUser.classes.length > 0 ? (
             <div className="space-y-3 mt-6">
-              {currentUser.data.classes.map((uclass: any) => (
+              {dbUser.classes.map((uclass: any) => (
                 <div
                   key={uclass.id}
                   className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
@@ -214,9 +214,9 @@ function RouteComponent() {
             />
           )}
 
-          {availabilities && availabilities.length > 0 ? (
+          {dbUser?.availabilities && dbUser.availabilities.length > 0 ? (
             <div className="space-y-3 mt-6">
-              {availabilities.map((availability) => (
+              {dbUser.availabilities.map((availability) => (
                 <div
                   key={availability.id}
                   className="bg-white/5 rounded-lg p-4 flex items-center justify-between"

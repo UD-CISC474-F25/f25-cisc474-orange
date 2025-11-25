@@ -1,5 +1,9 @@
 import { useAuth0 } from '@auth0/auth0-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {UserOut,UserUpdateIn} from '../../../../packages/api/src/users';
+import type {ClassOut,ClassCreateIn,} from '../../../../packages/api/src/classes';
+import type {UserClassCreateIn,UserClassOut} from '../../../../packages/api/src/user-classes';
+
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL as string;
 const AUDIENCE = import.meta.env.VITE_AUTH0_AUDIENCE as string;
@@ -168,3 +172,55 @@ export function useCurrentUser(opts?: { scope?: string }) {
     // placeholderData: (prev) => prev,
   });
 }
+// Update the current user profile might not use
+export function useUpdateUser() {
+  return useApiMutation<UserUpdateIn, CurrentUser>({
+    endpoint: () => ({ path: '/users/me', method: 'PATCH' }),
+    invalidateKeys: [['users', 'me']],
+  });
+}
+
+export const useClasses = () => useApiQuery<Array<ClassOut>>(['classes'], '/classes');
+
+export const useCreateClass = () =>
+  useApiMutation<ClassCreateIn, ClassOut>({
+    path: '/classes',
+    method: 'POST',
+  });
+
+  export const useUserClasses = (userId: string, options?: any) =>
+    useApiQuery<Array<UserClassOut>>(
+      ['userClasses', userId],
+      `/user-classes/me?userId=${userId}`,
+      options
+    );
+export const useAddClassToUser = () =>
+  useApiMutation<UserClassCreateIn, UserClassOut>({
+    path: '/user-classes',
+    method: 'POST',
+  });
+  export const useDeleteUserClass = () =>
+    useApiMutation<{ id: string }, void>({
+      endpoint: (variables) => ({
+        path: `/user-classes/${variables.id}`,
+        method: 'DELETE',
+      }),
+      invalidateKeys: [['userClasses']],
+    });
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
