@@ -1,14 +1,14 @@
 {
   "name": "@repo/database",
   "version": "1.0.0",
-  "main": "./dist/client.js",
-  "module": "./dist/client.mjs",
-  "types": "./dist/client.d.ts",
+  "main": "./generated/client/index.js",
+  "module": "./generated/client/index.js",
+  "types": "./generated/client/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/client.d.ts",
-      "require": "./dist/client.js",
-      "import": "./dist/client.mjs"
+      "types": "./generated/client/index.d.ts",
+      "require": "./generated/client/index.js",
+      "import": "./generated/client/index.js"
     }
   },
   "scripts": {
@@ -17,13 +17,11 @@
     "db:push": "prisma db push",
     "db:seed": "tsx src/seed.ts",
     "types": "tsc -p tsconfig.types.json",
-    "dev": "tsup src/* --format cjs,esm --watch --onSuccess \"npm run types\"",
-    "build": "tsup src/* --format cjs,esm && npm run types",
+    "dev": "npm run generate && tsup src/* --format cjs,esm --watch",
+    "build": "npm run generate && tsup src/* --format cjs,esm && npm run types",
     "format": "prisma format",
     "generate": "prisma generate",
     "lint": "eslint . --max-warnings 0",
-    "prebuild": "npm run generate",
-    "predev": "npm run generate",
     "studio": "prisma studio"
   },
   "dependencies": {
