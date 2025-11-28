@@ -13,9 +13,8 @@ export const Route = createFileRoute('/home')({
 });
 
 function RouteComponent() {
-  const { user, isAuthenticated, isLoading } = useAuth0();
-    
-  const { user: dbUser, isLoading: isDbLoading } = useAuth();
+
+  const { user, data: dbUser, isAuthenticated, isLoading } = useAuth();
 
   const createProfile = useApiMutation<UserCreateIn, UserOut>({
     endpoint: (variables) => ({
@@ -28,7 +27,8 @@ function RouteComponent() {
   
   // Create user in database if there isn't one yet
 useEffect(() => {
-  if (isAuthenticated && user && !dbUser) {
+  if (isLoading) return;
+  if (isAuthenticated && user && dbUser === null) {
       createProfile.mutate({
           name: user.name || '',
           email: user.email || '',
