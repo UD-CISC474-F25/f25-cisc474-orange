@@ -78,7 +78,7 @@ const DAYS_OF_WEEK = [
 // display classes in userclasses, and should also pop up in the dropdown 
 function RouteComponent() {
 
-    const { user: dbUser, isLoading: isDbLoading } = useAuth();
+    const { data: dbUser, isLoading: isDbLoading } = useAuth();
     const [editingIdCourse, setEditingIdCourse] = useState<string | null>(null);
     const createClass = useCreateClass();
     const addClassToUser = useAddClassToUser();

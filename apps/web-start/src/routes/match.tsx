@@ -20,7 +20,7 @@ export const Route = createFileRoute('/match')({
 });
 
 function RouteComponent() {
-  const { user: currentUser, isLoading: isAuthLoading } = useAuth();
+  const { data: currentUser, isLoading: isAuthLoading } = useAuth();
   const usersQuery = useApiQuery<Array<UserOut>>(['users'], '/users');
   const matchesQuery = useApiQuery<Array<MatchOut>>(
     ['matches', 'me'],
