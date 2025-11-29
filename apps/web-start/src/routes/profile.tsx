@@ -1,32 +1,21 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useAuth0 } from '@auth0/auth0-react';
 import { useState } from 'react';
 import { useApiQuery, useApiMutation, CurrentUser } from '../integrations/api';
 import type {
     AvailabilityOut,
     AvailabilityCreateIn,
-
     AvailabilityUpdateIn,
 } from '../../../../packages/api/src/availabilities';
 import { useAuth } from '../hooks/useAuth';
-import type { UserOut, UserUpdateIn } from '../../../../packages/api/src/users';
+import type { UserUpdateIn } from '../../../../packages/api/src/users';
 import type { ClassOut, ClassCreateIn } from '../../../../packages/api/src/classes';
 import type { UserClassOut, UserClassCreateIn } from '../../../../packages/api/src/user-classes';
+import LogoutButton from '../components/LogoutButton';
+
 export const Route = createFileRoute('/profile')({
     component: RouteComponent,
 });
 
-function useCurrentUser(opts?: { scope?: string }) {
-    return useApiQuery<CurrentUser>(['users', 'me'], '/users/me', {
-        // pass through an optional scope if your API requires it
-        scope: opts?.scope,
-        // You can uncomment any of these if you want the same perf tweaks everywhere:
-        // staleTime: 60_000,
-        // refetchOnWindowFocus: false,
-        // placeholderData: (prev) => prev,
-    });
-}
-// Update the current user profile might not use
 function useUpdateUser() {
     return useApiMutation<UserUpdateIn, CurrentUser>({
         endpoint: () => ({ path: '/users/me', method: 'PATCH' }),
@@ -40,26 +29,23 @@ const useCreateClass = () =>
     useApiMutation<ClassCreateIn, ClassOut>({
         path: '/classes',
         method: 'POST',
+        invalidateKeys: [['users', 'me']],
     });
 
-const useUserClasses = (userId: string, options?: any) =>
-    useApiQuery<Array<UserClassOut>>(
-        ['userClasses', userId],
-        `/user-classes/me?userId=${userId}`,
-        options
-    );
 const useAddClassToUser = () =>
     useApiMutation<UserClassCreateIn, UserClassOut>({
         path: '/user-classes',
         method: 'POST',
+        invalidateKeys: [['users', 'me']],
     });
+
 const useDeleteUserClass = () =>
     useApiMutation<{ id: string }, void>({
         endpoint: (variables) => ({
             path: `/user-classes/${variables.id}`,
             method: 'DELETE',
         }),
-        invalidateKeys: [['userClasses']],
+        invalidateKeys: [['users', 'me'], ['userClasses']],
     });
 
 const DAYS_OF_WEEK = [
@@ -71,28 +57,18 @@ const DAYS_OF_WEEK = [
     'Saturday',
     'Sunday',
 ];
-// const { data: userClasses, isLoading: loadingClasses } = useApiQuery<
-// Array<UserClassOut & { class: ClassOut }>>(['userClasses'], '/user-classes/me');
-// classes flow, user clicks the dropdown button, finds all classes alr in class table, 
-// if the class user wants isnt available, create a new class, add the relation to userclasses
-// display classes in userclasses, and should also pop up in the dropdown 
+
 function RouteComponent() {
-
     const { user: dbUser, isLoading: isDbLoading } = useAuth();
-    const [editingIdCourse, setEditingIdCourse] = useState<string | null>(null);
-    const createClass = useCreateClass();
-    const addClassToUser = useAddClassToUser();
-    const { data: allClasses = [] } = useClasses(); // get all classes available to stop 
-    const deleteUserClass = useDeleteUserClass();
     const [isAddingCourse, setIsAddingCourse] = useState(false);
-
     const [isAddingAvailability, setIsAddingAvailability] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
 
+    const createClass = useCreateClass();
+    const addClassToUser = useAddClassToUser();
+    const { data: allClasses = [] } = useClasses();
+    const deleteUserClass = useDeleteUserClass();
 
-
-
-    // Create availability mutation
     const createAvailability = useApiMutation<
         Omit<AvailabilityCreateIn, 'userId'>,
         AvailabilityOut
@@ -101,10 +77,9 @@ function RouteComponent() {
             path: '/availabilities',
             method: 'POST',
         }),
-        invalidateKeys: [['availabilities']],
+        invalidateKeys: [['users', 'me']],
     });
 
-    // Update availability mutation
     const updateAvailability = useApiMutation<
         AvailabilityUpdateIn & { id: string },
         AvailabilityOut
@@ -113,55 +88,69 @@ function RouteComponent() {
             path: `/availabilities/${variables.id}`,
             method: 'PATCH',
         }),
-        invalidateKeys: [['availabilities']],
+        invalidateKeys: [['users', 'me']],
     });
 
-    // Delete availability mutation
     const deleteAvailability = useApiMutation<{ id: string }, void>({
         endpoint: (variables) => ({
             path: `/availabilities/${variables.id}`,
             method: 'DELETE',
         }),
-        invalidateKeys: [['availabilities']],
+        invalidateKeys: [['users', 'me']],
     });
 
-    /* if (authLoading || loadingAvailabilities) {
-       return (
-         <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-           <div className="text-white text-xl">Loading...</div>
-         </div>
-       );
-     }*/
+    // Check what's missing
+    const missingItems = [];
+    if (!dbUser?.bio) missingItems.push('bio');
+    if (!dbUser?.classes || dbUser.classes.length === 0) missingItems.push('courses');
+    if (!dbUser?.availabilities || dbUser.availabilities.length === 0) missingItems.push('availability');
+    
+    const showNotification = missingItems.length > 0;
 
     return (
         <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
             <div className="max-w-4xl mx-auto space-y-6">
-                {/* HEADER */}
+                {/* Header */}
                 <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
-
-
-
-                    <ProfileSettings
-                        currentUser={
-                            dbUser
-                                ? {
-                                    id: dbUser.id,
-                                    name: dbUser.name ?? null,
-                                    bio: dbUser.bio ?? null,
-                                    email: dbUser.email ?? null,
-                                    emailVerified: dbUser.emailVerified
-                                        ? new Date(dbUser.emailVerified)
-                                        : null,
-                                    image: dbUser.image ?? null,
-                                    classes: dbUser.classes ?? [],
-                                    availabilities: dbUser.availabilities ?? [],
-                                }
-                                : undefined
-                        }
-                    />
+                    <div className="flex items-center justify-between flex-wrap gap-4">
+                        <div>
+                            <h1 className="text-3xl font-bold text-white mb-2">
+                                Your Profile
+                            </h1>
+                            <p className="text-gray-300">
+                                Manage your profile, courses, and availability
+                            </p>
+                        </div>
+                        <LogoutButton />
+                    </div>
                 </div>
 
+                {/* Setup Notification */}
+                {showNotification && (
+                    <div className="bg-gradient-to-r from-yellow-600/20 to-orange-600/20 backdrop-blur-lg rounded-2xl shadow-2xl border border-yellow-400/30 p-6">
+                        <div className="flex items-start gap-4">
+                            <div className="text-3xl">⚠️</div>
+                            <div className="flex-1">
+                                <h2 className="text-xl font-bold text-yellow-300 mb-2">
+                                    Finish Setting Up Your Profile
+                                </h2>
+                                <p className="text-yellow-200 mb-3">
+                                    Complete your profile to start connecting with study partners. You're missing:
+                                </p>
+                                <ul className="list-disc list-inside text-yellow-100 space-y-1">
+                                    {missingItems.map((item) => (
+                                        <li key={item} className="capitalize">{item}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
+                {/* Profile Settings */}
+                <ProfileSettings dbUser={dbUser} />
+
+                {/* Courses Section */}
                 <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-2xl font-bold text-white">Your Courses</h2>
@@ -200,7 +189,6 @@ function RouteComponent() {
                         />
                     )}
 
-
                     {Array.isArray(dbUser?.classes) && dbUser.classes.length > 0 ? (
                         <div className="space-y-3 mt-6">
                             {dbUser.classes.map((uclass: any) => (
@@ -235,7 +223,7 @@ function RouteComponent() {
                     )}
                 </div>
 
-                {/* AVAILABILITY SECTION */}
+                {/* Availability Section */}
                 <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-2xl font-bold text-white">Your Availability</h2>
@@ -318,7 +306,7 @@ function RouteComponent() {
                         !isAddingAvailability && (
                             <div className="text-center py-12 text-gray-400">
                                 <p className="mb-4">No availability set yet</p>
-                                <p className="text-sm">Add your availability to help others study with you</p>
+                                <p className="text-sm">Add your availability to help others find study times with you</p>
                             </div>
                         )
                     )}
@@ -328,7 +316,87 @@ function RouteComponent() {
     );
 }
 
-// Availability Form Component
+function ProfileSettings({ dbUser }: { dbUser: any }) {
+    const updateUser = useUpdateUser();
+
+    const [name, setName] = useState(dbUser?.name ?? '');
+    const [bio, setBio] = useState(dbUser?.bio ?? '');
+    const [image, setImage] = useState(dbUser?.image ?? '');
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        await updateUser.mutateAsync({ name, bio, image });
+    };
+
+    return (
+        <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
+            <h2 className="text-2xl font-bold text-white mb-4">Profile Settings</h2>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Image Preview */}
+                {image && (
+                    <div className="flex justify-center">
+                        <img
+                            src={image}
+                            alt="Profile preview"
+                            className="w-24 h-24 rounded-full border-4 border-cyan-400/50"
+                        />
+                    </div>
+                )}
+
+                {/* Image URL */}
+                <div>
+                    <label className="block text-sm text-gray-300 mb-1">
+                        Profile Image URL
+                    </label>
+                    <input
+                        type="url"
+                        value={image}
+                        onChange={(e) => setImage(e.target.value)}
+                        placeholder="https://example.com/profile.jpg"
+                        className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    />
+                </div>
+
+                {/* Name */}
+                <div>
+                    <label className="block text-sm text-gray-300 mb-1">
+                        Name
+                    </label>
+                    <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Your name"
+                        className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    />
+                </div>
+
+                {/* Bio */}
+                <div>
+                    <label className="block text-sm text-gray-300 mb-1">
+                        Bio
+                    </label>
+                    <textarea
+                        value={bio}
+                        onChange={(e) => setBio(e.target.value)}
+                        placeholder="Write something about yourself..."
+                        className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg h-24 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    />
+                </div>
+
+                <button
+                    type="submit"
+                    disabled={updateUser.isPending}
+                    className="w-full px-4 py-2 bg-linear-to-r from-purple-500 to-pink-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    {updateUser.isPending ? 'Saving...' : 'Save Changes'}
+                </button>
+            </form>
+        </div>
+    );
+}
+
 function AvailabilityForm({
     initialData,
     onSubmit,
@@ -340,9 +408,7 @@ function AvailabilityForm({
     onCancel: () => void;
     isLoading: boolean;
 }) {
-    const [dayOfWeek, setDayOfWeek] = useState(
-        initialData?.dayOfWeek || 'Monday',
-    );
+    const [dayOfWeek, setDayOfWeek] = useState(initialData?.dayOfWeek || 'Monday');
     const [startTime, setStartTime] = useState(initialData?.startTime || '09:00');
     const [endTime, setEndTime] = useState(initialData?.endTime || '17:00');
 
@@ -352,10 +418,7 @@ function AvailabilityForm({
     };
 
     return (
-        <form
-            onSubmit={handleSubmit}
-            className="bg-white/5 rounded-lg p-4 space-y-4"
-        >
+        <form onSubmit={handleSubmit} className="bg-white/5 rounded-lg p-4 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                     <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -422,6 +485,7 @@ function AvailabilityForm({
         </form>
     );
 }
+
 function CourseForm({
     onSubmit,
     onCancel,
@@ -433,17 +497,16 @@ function CourseForm({
     isLoading: boolean;
     existingClasses: Array<ClassOut>;
 }) {
-
-    const [mode, setMode] = useState<"existing" | "new">("existing");
-    const [selectedId, setSelectedId] = useState("");
-    const [code, setCode] = useState("");
-    const [title, setTitle] = useState("");
+    const [mode, setMode] = useState<'existing' | 'new'>('existing');
+    const [selectedId, setSelectedId] = useState('');
+    const [code, setCode] = useState('');
+    const [title, setTitle] = useState('');
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (mode === "existing") {
-            await onSubmit({ existingId: selectedId, code: "" });
+        if (mode === 'existing') {
+            await onSubmit({ existingId: selectedId, code: '' });
         } else {
             await onSubmit({ code, title });
         }
@@ -454,35 +517,41 @@ function CourseForm({
             <div className="flex gap-4">
                 <button
                     type="button"
-                    onClick={() => setMode("existing")}
-                    className={`px-4 py-2 rounded-lg ${mode === "existing" ? "bg-green-600 text-white" : "bg-gray-700 text-gray-300"
-                        }`}
+                    onClick={() => setMode('existing')}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                        mode === 'existing'
+                            ? 'bg-green-600 text-white'
+                            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
                 >
                     Choose Existing
                 </button>
 
                 <button
                     type="button"
-                    onClick={() => setMode("new")}
-                    className={`px-4 py-2 rounded-lg ${mode === "new" ? "bg-green-600 text-white" : "bg-gray-700 text-gray-300"
-                        }`}
+                    onClick={() => setMode('new')}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                        mode === 'new'
+                            ? 'bg-green-600 text-white'
+                            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+                    }`}
                 >
                     Create New
                 </button>
             </div>
 
-            {mode === "existing" ? (
+            {mode === 'existing' ? (
                 <>
                     <label className="block text-sm text-gray-300">Select a class</label>
                     <select
                         value={selectedId}
                         onChange={(e) => setSelectedId(e.target.value)}
-                        className="w-full p-2 bg-white/10 text-white rounded-lg border border-white/20"
+                        className="w-full p-2 bg-white/10 text-white rounded-lg border border-white/20 focus:outline-none focus:ring-2 focus:ring-green-500"
                         required
                     >
                         <option value="">-- Select a Class --</option>
                         {existingClasses.map((cls) => (
-                            <option key={cls.id} value={cls.id}>
+                            <option key={cls.id} value={cls.id} className="bg-slate-800">
                                 {cls.code} — {cls.title}
                             </option>
                         ))}
@@ -496,7 +565,8 @@ function CourseForm({
                             type="text"
                             value={code}
                             onChange={(e) => setCode(e.target.value)}
-                            className="w-full bg-white/10 border border-white/20 text-white p-2 rounded-lg"
+                            className="w-full bg-white/10 border border-white/20 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                            placeholder="e.g., CS101"
                             required
                         />
                     </div>
@@ -507,7 +577,8 @@ function CourseForm({
                             type="text"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            className="w-full bg-white/10 border border-white/20 text-white p-2 rounded-lg"
+                            className="w-full bg-white/10 border border-white/20 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                            placeholder="e.g., Introduction to CS"
                             required
                         />
                     </div>
@@ -518,82 +589,18 @@ function CourseForm({
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="px-4 py-2 bg-gray-600 text-white rounded-lg"
+                    className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
                 >
                     Cancel
                 </button>
                 <button
                     type="submit"
-                    className="px-4 py-2 bg-green-600 text-white rounded-lg"
+                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     disabled={isLoading}
                 >
-                    {isLoading ? "Saving..." : "Add"}
+                    {isLoading ? 'Saving...' : 'Add'}
                 </button>
             </div>
         </form>
-    );
-}
-function ProfileSettings({ currentUser }: { currentUser: UserOut | undefined }) {
-    const updateUser = useUpdateUser();
-
-    const [name, setName] = useState(currentUser?.name ?? "");
-    const [bio, setBio] = useState(currentUser?.bio ?? "");
-    const [image, setImage] = useState(currentUser?.image ?? "");
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        await updateUser.mutateAsync({ name, bio, image });
-    };
-
-    return (
-        <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
-            <h2 className="text-2xl font-bold text-white mb-4">Profile Settings</h2>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-
-                {/* Image URL */}
-                <div>
-                    <label className="block text-sm text-gray-300 mb-1">Profile Image URL</label>
-                    <input
-                        type="url"
-                        value={image}
-                        onChange={(e) => setImage(e.target.value)}
-                        placeholder="https://example.com/profile.jpg"
-                        className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg"
-                    />
-                </div>
-
-                {/* Name */}
-                <div>
-                    <label className="block text-sm text-gray-300 mb-1">Name</label>
-                    <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Your name"
-                        className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg"
-                    />
-                </div>
-
-                {/* Bio */}
-                <div>
-                    <label className="block text-sm text-gray-300 mb-1">Bio</label>
-                    <textarea
-                        value={bio}
-                        onChange={(e) => setBio(e.target.value)}
-                        placeholder="Write something about yourself..."
-                        className="w-full px-3 py-2 bg-white/10 border border-white/20 text-white rounded-lg h-24"
-                    />
-                </div>
-
-                <button
-                    type="submit"
-                    disabled={updateUser.isPending}
-                    className="px-4 py-2 bg-linear-to-r from-purple-500 to-pink-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all"
-                >
-                    {updateUser.isPending ? "Saving..." : "Save Changes"}
-                </button>
-            </form>
-        </div>
     );
 }
