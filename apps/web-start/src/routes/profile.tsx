@@ -54,7 +54,7 @@ const DAYS_OF_WEEK = [
 ];
 
 const RouteComponent = () => {
-  const { data: dbUser } = useAuth();
+  const { user: dbUser } = useAuth();
   const [isAddingCourse, setIsAddingCourse] = useState(false);
   const [isAddingAvailability, setIsAddingAvailability] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -246,7 +246,7 @@ const RouteComponent = () => {
 
           {dbUser?.availabilities && dbUser.availabilities.length > 0 ? (
             <div className="space-y-3 mt-6">
-              {dbUser.availabilities.map((availability) => (
+              {dbUser.availabilities.map((availability : AvailabilityOut) => (
                 <div
                   key={availability.id}
                   className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
