@@ -20,13 +20,26 @@
 //   }
 
 //   // --- Classes ---
+//   const courseData = [
+//     { code: 'CS101', title: 'Introduction to Computer Science' },
+//     { code: 'CS201', title: 'Data Structures and Algorithms' },
+//     { code: 'CS301', title: 'Database Systems' },
+//     { code: 'CS401', title: 'Software Engineering' },
+//     { code: 'MATH101', title: 'Calculus I' },
+//     { code: 'MATH201', title: 'Linear Algebra' },
+//     { code: 'PHYS101', title: 'Physics I' },
+//     { code: 'ENG101', title: 'English Composition' },
+//     { code: 'HIST201', title: 'World History' },
+//     { code: 'BIO101', title: 'Introduction to Biology' },
+//   ];
+
 //   const classes = [];
-//   for (let i = 0; i < 5; i++) {
+//   for (const course of courseData) {
 //     classes.push(
 //       await prisma.class.create({
 //         data: {
-//           code: `CS${100 + i}`,
-//           title: faker.lorem.words(2),
+//           code: course.code,
+//           title: course.title,
 //         },
 //       })
 //     );

@@ -52,7 +52,7 @@ export function useApiClient() {
         ...(init.headers || {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      credentials: 'include',
+      //credentials: 'include',
     });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
     return (await res.json()) as T;
@@ -137,7 +137,7 @@ export type CurrentUser = {
   id: string;
   name?: string | null;
   email?: string | null;
-  emailVerified?: Date | null;
+  emailVerified?: boolean | null;
   bio?: string | null;
   image?: string | null;
   classes?: Array<{
