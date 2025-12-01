@@ -292,7 +292,7 @@ function RouteComponent() {
                     <div
                       className="bg-linear-to-r from-cyan-500 to-blue-500 h-2 rounded-full transition-all duration-500"
                       style={{
-                        width: `${Math.min((match.matchScore / 50) * 100, 100)}%`,
+                        width: `${Math.min((match.matchScore / 100) * 100, 100)}%`,
                       }}
                     />
                   </div>
