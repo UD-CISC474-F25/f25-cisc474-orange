@@ -1,4 +1,4 @@
-import { createFileRoute, useParams } from '@tanstack/react-router'
+import { createFileRoute, useParams,Link } from '@tanstack/react-router'
 import{useEffect,useState} from 'react'
 import {useAuth} from '../../hooks/useAuth'
 import { RealtimeChat } from '../../components/realtime-chat'
@@ -81,16 +81,54 @@ function RouteComponent() {
   setChatMessages((prev) => [...prev, messageToSave]);
   };
 
-  return <RealtimeChat roomName={`chat-${matchId}`}
-  username={CurrentUser?.name || 'You'}
-  messages={chatMessages.map((m) => ({
-    id: m.id,
-    content: m.content,
-    user: { name: m.sender?.id === CurrentUser?.id ? 'You' : 'Them' },
-    createdAt:(m.sentAt ? new Date(m.sentAt) : new Date()).toISOString(),
-  }))}
-  onSend ={handleSendMessage} />
+  return  (<div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
+  <div className="max-w-4xl mx-auto space-y-6">
+
+    {/* HEADER */}
+    <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6 flex items-center justify-between">
+      <div>
+        <h1 className="text-3xl font-bold text-white mb-1">
+          Chat
+        </h1>
+
+        {match.data && (
+          <p className="text-gray-300">
+            With: {match.data.initiator.id === CurrentUser?.id
+              ? match.data.receiver.name
+              : match.data.initiator.name}
+          </p>
+        )}
+      </div>
+      <Link
+            to="/matches"
+            className="px-4 py-2 bg-linear-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all"
+          >
+            ← Back
+          </Link>
+        </div>
+
+        
+        <div className="bg-card text-card-foreground border border-border rounded-xl shadow-xl p-4">
+        <RealtimeChat
+            roomName={`chat-${matchId}`}
+            username={CurrentUser?.name || 'You'}
+            messages={chatMessages.map((m) => ({
+              id: m.id,
+              content: m.content,
+              user: {
+                name: m.sender?.id === CurrentUser?.id ? 'You' : 'Them',
+              },
+              createdAt: (m.sentAt ? new Date(m.sentAt) : new Date()).toISOString(),
+            }))}
+            onSend={handleSendMessage}
+          />
+        </div>
+      </div>
+    </div>
+  );
 }
+
+
 
 
 interface ChatMessage {
