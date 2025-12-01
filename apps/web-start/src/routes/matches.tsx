@@ -6,23 +6,72 @@ export const Route = createFileRoute('/matches')({ component: RouteComponent, })
 function useAllMatches() { return useApiQuery<Array<MatchOut>>(['matches', 'me'], '/matches/me', { method: 'GET', }); }
 function RouteComponent() {
   const { data, isLoading, error } = useAllMatches();
-  if (isLoading)
-    return <div>Loading...</div>;
-  if (error)
-    return <div>Error loading matches {error.message} </div>;
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 flex items-center justify-center">
+        <div className="text-white text-xl animate-pulse">Loading matches...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 flex items-center justify-center">
+        <div className="text-red-300 text-lg">
+          Error loading matches: {error.message}
+        </div>
+      </div>
+    );
+  }
   console.log("matches", data);
   return (
-    <div>
-      <h1>Your Matches</h1>
-      {data?.length === 0 && <div>No matches yet.</div>}
-      {data?.map((m) =>
-      (<div key={m.id} style={{ border: '1px solid #ccc', padding: '10px', marginBottom: '8px' }} >
-        <div>Match ID: {m.id}</div>
-        <div>With: {m.initiator.name || m.receiver.name}</div>
-        <div>Class: {m.class.title}</div>
+    <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
+      <div className="max-w-4xl mx-auto space-y-6">
 
-        <Link to="/chat/$matchId" params={{ matchId: m.id }} style={{ color: 'blue', textDecoration: 'underline' }} > Go to Chat </Link>
-      </div>))}
+        {/* Header */}
+        <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
+          <h1 className="text-3xl font-bold text-white mb-2">Your Matches</h1>
+          <p className="text-gray-300">
+            View matches from shared courses and availability
+          </p>
+        </div>
 
-    </div>)
+        {/* No Matches */}
+        {data?.length === 0 && (
+          <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-10 text-center">
+            <p className="text-gray-300 text-lg mb-2">No matches yet</p>
+            <p className="text-gray-500 text-sm">
+              Once you share courses and availability with others, matches will appear here.
+            </p>
+          </div>
+        )}
+
+        {/* Matches List */}
+        {data?.map((m) => (
+          <div
+            key={m.id}
+            className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-6 flex items-center justify-between shadow-xl"
+          >
+            {/* Info */}
+            <div className="text-white space-y-1">
+              <div className="text-lg font-semibold">{m.receiver.name}</div>
+              <div className="text-gray-300 text-sm">{m.class.title}</div>
+              <div className="text-gray-500 text-xs">Match ID: {m.id}</div>
+            </div>
+
+            {/* Button */}
+            <Link
+              to="/chat/$matchId"
+              params={{ matchId: m.id }}
+              className="px-4 py-2 bg-linear-to-r from-cyan-500 to-blue-500 
+                         text-white font-semibold rounded-lg shadow-lg 
+                         hover:scale-105 transition-all"
+            >
+              Go to Chat
+            </Link>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
