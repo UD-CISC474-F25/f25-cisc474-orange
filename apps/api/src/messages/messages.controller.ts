@@ -29,6 +29,12 @@ export class MessagesController {
     }
 
     @UseGuards(AuthGuard('jwt'))
+    @Get('id/:matchId')
+    getAllMessagesforId(@Param('matchId') matchId: string){
+        return this.messagesService.findByMatchId(matchId)
+    }
+    
+    @UseGuards(AuthGuard('jwt'))
     @Post()
     createMessage(@Body() createMessageDto: MessageCreateIn) {
         return this.messagesService.createMessage(createMessageDto);
