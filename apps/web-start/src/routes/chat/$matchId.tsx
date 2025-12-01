@@ -1,13 +1,98 @@
 import { createFileRoute, useParams } from '@tanstack/react-router'
+import{useEffect,useState} from 'react'
 import {useAuth} from '../../hooks/useAuth'
 import { RealtimeChat } from '../../components/realtime-chat'
 import { useApiQuery, useApiMutation, CurrentUser } from '../../integrations/api';
+import { MatchOut } from '../../../../../packages/api/src/matches';
 import { MessageCreateIn,MessageOut } from '../../../../../packages/api/src/messages';
-
+import { createClient } from '../../lib/supabase/client';
 
 export const Route = createFileRoute('/chat/$matchId')({
   component: RouteComponent,
 })
+
+function RouteComponent() {
+  //
+  const { matchId } = Route.useParams();
+  console.log(matchId)
+  const { data: messages, isLoading, error } = useMessages(matchId);
+  console.log(messages)
+  const storeMessage = useStoreMessage();
+  const { user : CurrentUser } = useAuth();
+  const match = useMatch(matchId);
+  const [chatMessages, setChatMessages] = useState<MessageOut[]>([]);
+
+  const supabase = createClient();
+
+  useEffect(() => {
+    if (messages) setChatMessages(messages);
+  }, [messages]);
+
+  const sendMessage = async (receiverId: string, content: string) => {
+    const { data, error } = await supabase
+      .from('messages')
+      .insert([{ sender_id: CurrentUser?.id, receiver_id: receiverId, content }]);
+    if (error) console.error(error);
+  };
+
+  useEffect(() => {
+    if (!CurrentUser) return;
+
+    const channel = supabase
+      .channel(`messages:${matchId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `receiver_id=eq.${CurrentUser.id}`, // listen for messages to current user
+        },
+        (payload) => {
+          setChatMessages((prev) => [...prev, payload.new as MessageOut]);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      channel.unsubscribe();
+    };
+  }, [CurrentUser, supabase, matchId]);
+
+ 
+  // Store messages in your database
+  
+
+  const handleSendMessage = async (content: string) => {
+    
+    if (!match.data || !CurrentUser) return;
+    // setting recieverId correctly 
+    const receiverId = match.data?.initiator.id === CurrentUser?.id 
+    ? match.data?.receiver.id 
+    : match.data?.initiator.id
+    // message to store 
+    const messageToSave = await storeMessage.mutateAsync({
+      content,
+      matchId,
+      senderId: CurrentUser.id,
+      receiverId , // adjust this if your match object contains actual receiver ID
+    });
+    // persistence 
+  setChatMessages((prev) => [...prev, messageToSave]);
+  };
+
+  return <RealtimeChat roomName={`chat-${matchId}`}
+  username={CurrentUser?.name || 'You'}
+  messages={chatMessages.map((m) => ({
+    id: m.id,
+    content: m.content,
+    user: { name: m.sender?.name ?? (m.sender?.id=== CurrentUser?.id ? 'You' : 'Them') },
+    createdAt:(m.sentAt ? new Date(m.sentAt) : new Date()).toISOString(),
+  }))}
+  onSend ={handleSendMessage} />
+}
+
+
 
 interface ChatMessage {
   id: string
@@ -18,7 +103,15 @@ interface ChatMessage {
   createdAt: string
 }
 //get match info 
-
+ function useMatch(matchId :string){
+  return useApiQuery<MatchOut>(
+    ['matches',matchId],
+    `matches/${matchId}`,
+    {
+      method : 'GET'
+    }
+  )
+ }
 //get all prev messages 
  function useMessages(matchId: string) {
   return useApiQuery<Array<MessageOut>>(
@@ -31,48 +124,8 @@ interface ChatMessage {
 }
 
 function useStoreMessage(){
-  useApiMutation<MessageCreateIn, MessageOut>({
+  return useApiMutation<MessageCreateIn, MessageOut>({
       path: '/messages',
       method: 'POST',
   });
 }
-
-function RouteComponent() {
-  //
-  const { matchId } = Route.useParams();
-  console.log(matchId)
-  const { data: messages, isLoading, error } = useMessages(matchId);
-  console.log(messages)
-  const storeMessage = useStoreMessage();
-  const { data : user } = useAuth();
-
-  if (isLoading) return <div>Loading messages...</div>
-  if (error) return <div>Error loading messages: {error.message}</div>
-  
-  //converts messgae out to something realtime will accept 
-  const chatmessage : ChatMessage[] = messages?.map((m) => ({
-    id: m.id,
-    content: m.content,
-    createdAt: m.sentAt.toString(),
-    user: {
-      id: m.sender?.id || 'unknown', // pick sender as the "user"
-      name: m.sender?.name || 'Unknown',
-    },
-  })) || [];
-
-  // Store messages in your database
-  /*const handleSendMessage = async (content: string) => {
-    if (!matchId) return;
-    await storeMessage.mutateAsync
-    ({
-      content,
-      matchId,
-      senderId: user?.id ,      // Replace with current user's id
-      receiverId: matchId? // Replace with receiver's id
-    });
-  } */
-  return <RealtimeChat roomName='mychat' username='johndoe' messages={chatmessage} />
-}
-
-
- 
