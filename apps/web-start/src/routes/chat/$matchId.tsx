@@ -75,7 +75,7 @@ function RouteComponent() {
       content,
       matchId,
       senderId: CurrentUser.id,
-      receiverId , // adjust this if your match object contains actual receiver ID
+      receiverId , 
     });
     // persistence 
   setChatMessages((prev) => [...prev, messageToSave]);
@@ -86,12 +86,11 @@ function RouteComponent() {
   messages={chatMessages.map((m) => ({
     id: m.id,
     content: m.content,
-    user: { name: m.sender?.name ?? (m.sender?.id=== CurrentUser?.id ? 'You' : 'Them') },
+    user: { name: m.sender?.id === CurrentUser?.id ? 'You' : 'Them' },
     createdAt:(m.sentAt ? new Date(m.sentAt) : new Date()).toISOString(),
   }))}
   onSend ={handleSendMessage} />
 }
-
 
 
 interface ChatMessage {
