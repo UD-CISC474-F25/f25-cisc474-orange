@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@nestjs/mapped-types": "*",
+    "@supabase/supabase-js": "^2.86.2",
     "zod": "^4.1.11"
   },
   "devDependencies": {
