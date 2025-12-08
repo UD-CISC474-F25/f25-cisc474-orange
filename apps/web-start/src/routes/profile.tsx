@@ -8,9 +8,17 @@ import type {
 } from '../../../../packages/api/src/availabilities';
 import { useAuth } from '../hooks/useAuth';
 import type { UserUpdateIn } from '../../../../packages/api/src/users';
-import type { ClassOut, ClassCreateIn } from '../../../../packages/api/src/classes';
-import type { UserClassOut, UserClassCreateIn } from '../../../../packages/api/src/user-classes';
+import type {
+  ClassOut,
+  ClassCreateIn,
+} from '../../../../packages/api/src/classes';
+import type {
+  UserClassOut,
+  UserClassCreateIn,
+} from '../../../../packages/api/src/user-classes';
 import LogoutButton from '../components/LogoutButton';
+import type { ReviewOut } from '../../../../packages/api/src/reviews';
+import { Star } from 'lucide-react';
 
 const useUpdateUser = () =>
   useApiMutation<UserUpdateIn, CurrentUser>({
@@ -64,6 +72,25 @@ const RouteComponent = () => {
   const { data: allClasses = [] } = useClasses();
   const deleteUserClass = useDeleteUserClass();
 
+  const useUserReviews = (userId: string | undefined) =>
+    useApiQuery<{
+      reviews: Array<ReviewOut>;
+      averageRating: number;
+      totalReviews: number;
+    }>(
+      ['reviews', 'user', userId],
+      `/reviews/user/${userId || ''}`,
+      {
+        enabled: !!userId,
+      } as any, // ← Add this to suppress the error
+    );
+
+  // Then update how you use it (replace the existing lines):
+  const { data: reviewData } = useUserReviews(dbUser?.id);
+  const userReviews = reviewData?.reviews || [];
+  const averageRating = reviewData?.averageRating || 0;
+  const totalReviews = reviewData?.totalReviews || 0;
+
   const createAvailability = useApiMutation<
     Omit<AvailabilityCreateIn, 'userId'>,
     AvailabilityOut
@@ -97,8 +124,10 @@ const RouteComponent = () => {
   // Check what's missing
   const missingItems = [];
   if (!dbUser?.bio) missingItems.push('bio');
-  if (!dbUser?.classes || dbUser.classes.length === 0) missingItems.push('courses');
-  if (!dbUser?.availabilities || dbUser.availabilities.length === 0) missingItems.push('availability');
+  if (!dbUser?.classes || dbUser.classes.length === 0)
+    missingItems.push('courses');
+  if (!dbUser?.availabilities || dbUser.availabilities.length === 0)
+    missingItems.push('availability');
 
   const showNotification = missingItems.length > 0;
 
@@ -130,11 +159,14 @@ const RouteComponent = () => {
                   Finish Setting Up Your Profile
                 </h2>
                 <p className="text-yellow-200 mb-3">
-                  Complete your profile to start connecting with study partners. You're missing:
+                  Complete your profile to start connecting with study partners.
+                  You're missing:
                 </p>
                 <ul className="list-disc list-inside text-yellow-100 space-y-1">
                   {missingItems.map((item) => (
-                    <li key={item} className="capitalize">{item}</li>
+                    <li key={item} className="capitalize">
+                      {item}
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -176,7 +208,10 @@ const RouteComponent = () => {
                   classId = created.id;
                 }
 
-                await addClassToUser.mutateAsync({ userId: dbUser?.id || '', classId });
+                await addClassToUser.mutateAsync({
+                  userId: dbUser?.id || '',
+                  classId,
+                });
                 setIsAddingCourse(false);
               }}
               onCancel={() => setIsAddingCourse(false)}
@@ -246,7 +281,7 @@ const RouteComponent = () => {
 
           {dbUser?.availabilities && dbUser.availabilities.length > 0 ? (
             <div className="space-y-3 mt-6">
-              {dbUser.availabilities.map((availability : AvailabilityOut) => (
+              {dbUser.availabilities.map((availability: AvailabilityOut) => (
                 <div
                   key={availability.id}
                   className="bg-white/5 rounded-lg p-4 flex items-center justify-between"
@@ -301,9 +336,86 @@ const RouteComponent = () => {
             !isAddingAvailability && (
               <div className="text-center py-12 text-gray-400">
                 <p className="mb-4">No availability set yet</p>
-                <p className="text-sm">Add your availability to help others find study times with you</p>
+                <p className="text-sm">
+                  Add your availability to help others find study times with you
+                </p>
               </div>
             )
+          )}
+        </div>
+
+        {/* Reviews Section */}
+        <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6">
+          <h2 className="text-2xl font-bold text-white mb-4">Your Reviews</h2>
+
+          {userReviews.length > 0 ? (
+            <>
+              {/* Average Rating */}
+              <div className="bg-white/5 rounded-lg p-6 mb-6 text-center">
+                <div className="text-5xl font-bold text-white mb-2">
+                  {averageRating.toFixed(1)}
+                </div>
+                <div className="flex justify-center gap-1 mb-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      size={24}
+                      className={`${
+                        star <= Math.round(averageRating)
+                          ? 'fill-yellow-400 text-yellow-400'
+                          : 'fill-gray-400 text-gray-400'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className="text-gray-300">
+                  Based on {userReviews.length} review
+                  {userReviews.length !== 1 ? 's' : ''}
+                </p>
+              </div>
+
+              {/* Individual Reviews */}
+              <div className="space-y-4">
+                {userReviews.map((review) => (
+                  <div key={review.id} className="bg-white/5 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-white font-semibold">
+                          {review.reviewer?.name || 'Anonymous'}
+                        </span>
+                        <div className="flex gap-0.5">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              size={16}
+                              className={`${
+                                star <= review.rating
+                                  ? 'fill-yellow-400 text-yellow-400'
+                                  : 'fill-gray-400 text-gray-400'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <span className="text-gray-400 text-sm">
+                        {new Date(review.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    {review.comment && (
+                      <p className="text-gray-300 mt-2">{review.comment}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="text-center py-12 text-gray-400">
+              <Star size={48} className="mx-auto mb-4 text-gray-500" />
+              <p className="mb-2">No reviews yet</p>
+              <p className="text-sm">
+                Reviews from your study buddies will appear here
+              </p>
+            </div>
           )}
         </div>
       </div>
@@ -355,9 +467,7 @@ const ProfileSettings = ({ dbUser }: { dbUser: CurrentUser | undefined }) => {
 
         {/* Name */}
         <div>
-          <label className="block text-sm text-gray-300 mb-1">
-            Name
-          </label>
+          <label className="block text-sm text-gray-300 mb-1">Name</label>
           <input
             type="text"
             value={name}
@@ -369,9 +479,7 @@ const ProfileSettings = ({ dbUser }: { dbUser: CurrentUser | undefined }) => {
 
         {/* Bio */}
         <div>
-          <label className="block text-sm text-gray-300 mb-1">
-            Bio
-          </label>
+          <label className="block text-sm text-gray-300 mb-1">Bio</label>
           <textarea
             value={bio}
             onChange={(e) => setBio(e.target.value)}
@@ -403,7 +511,9 @@ const AvailabilityForm = ({
   onCancel: () => void;
   isLoading: boolean;
 }) => {
-  const [dayOfWeek, setDayOfWeek] = useState(initialData?.dayOfWeek || 'Monday');
+  const [dayOfWeek, setDayOfWeek] = useState(
+    initialData?.dayOfWeek || 'Monday',
+  );
   const [startTime, setStartTime] = useState(initialData?.startTime || '09:00');
   const [endTime, setEndTime] = useState(initialData?.endTime || '17:00');
 
@@ -413,7 +523,10 @@ const AvailabilityForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white/5 rounded-lg p-4 space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      className="bg-white/5 rounded-lg p-4 space-y-4"
+    >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -487,7 +600,11 @@ const CourseForm = ({
   isLoading,
   existingClasses,
 }: {
-  onSubmit: (data: { code: string; title?: string; existingId?: string }) => Promise<void>;
+  onSubmit: (data: {
+    code: string;
+    title?: string;
+    existingId?: string;
+  }) => Promise<void>;
   onCancel: () => void;
   isLoading: boolean;
   existingClasses: Array<ClassOut>;
@@ -508,15 +625,19 @@ const CourseForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white/5 p-4 space-y-4 rounded-lg">
+    <form
+      onSubmit={handleSubmit}
+      className="bg-white/5 p-4 space-y-4 rounded-lg"
+    >
       <div className="flex gap-4">
         <button
           type="button"
           onClick={() => setMode('existing')}
-          className={`px-4 py-2 rounded-lg transition-colors ${mode === 'existing'
-            ? 'bg-green-600 text-white'
-            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-            }`}
+          className={`px-4 py-2 rounded-lg transition-colors ${
+            mode === 'existing'
+              ? 'bg-green-600 text-white'
+              : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+          }`}
         >
           Choose Existing
         </button>
@@ -524,10 +645,11 @@ const CourseForm = ({
         <button
           type="button"
           onClick={() => setMode('new')}
-          className={`px-4 py-2 rounded-lg transition-colors ${mode === 'new'
-            ? 'bg-green-600 text-white'
-            : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-            }`}
+          className={`px-4 py-2 rounded-lg transition-colors ${
+            mode === 'new'
+              ? 'bg-green-600 text-white'
+              : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+          }`}
         >
           Create New
         </button>

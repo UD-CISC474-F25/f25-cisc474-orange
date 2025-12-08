@@ -12,9 +12,10 @@ import { AvailabilitiesModule } from './availabilities/availabilities.module';
 import { LikesModule } from './likes/likes.module';
 import { MatchesModule } from './matches/matches.module';
 import { MessagesModule } from './messages/messages.module';
+import { ReviewsModule } from './reviews/reviews.module';
 
 @Module({
-  imports: [LinksModule, AuthModule, UsersModule, ClassesModule, UserClassesModule, AvailabilitiesModule, LikesModule, MatchesModule, MessagesModule],
+  imports: [LinksModule, AuthModule, UsersModule, ClassesModule, UserClassesModule, AvailabilitiesModule, LikesModule, MatchesModule, MessagesModule, ReviewsModule],
   controllers: [AppController],
   providers: [AppService],
 })
