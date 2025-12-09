@@ -1,12 +1,12 @@
 import {
-  Controller,
-  Get,
-  UseGuards,
-  Patch,
-  Body,
-  Param,
-  Post,
-  Delete,
+    Controller,
+    Get,
+    UseGuards,
+    Patch,
+    Body,
+    Param,
+    Post,
+    Delete,
 } from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { AuthGuard } from '@nestjs/passport';
@@ -14,7 +14,7 @@ import { MessageCreateIn, MessageUpdateIn } from '@repo/api/messages';
 
 @Controller('messages')
 export class MessagesController {
-    constructor(private  messagesService: MessagesService) {}
+    constructor(private messagesService: MessagesService) { }
 
     @UseGuards(AuthGuard('jwt'))
     @Get()
@@ -23,17 +23,17 @@ export class MessagesController {
     }
 
     @UseGuards(AuthGuard('jwt'))
+    @Get('match/:matchId')
+    getAllMessagesforMatch(@Param('matchId') matchId: string) {
+        return this.messagesService.findByMatchId(matchId)
+    }
+
+    @UseGuards(AuthGuard('jwt'))
     @Get(':id')
     findOne(@Param('id') id: string) {
         return this.messagesService.findOne(id);
     }
 
-    @UseGuards(AuthGuard('jwt'))
-    @Get('id/:matchId')
-    getAllMessagesforId(@Param('matchId') matchId: string){
-        return this.messagesService.findByMatchId(matchId)
-    }
-    
     @UseGuards(AuthGuard('jwt'))
     @Post()
     createMessage(@Body() createMessageDto: MessageCreateIn) {
