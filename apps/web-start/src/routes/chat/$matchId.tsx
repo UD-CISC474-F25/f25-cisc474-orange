@@ -1,12 +1,21 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useState, useRef } from 'react';
+import { createFileRoute, useParams, Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { RealtimeChat } from '../../components/realtime-chat';
-import { useApiQuery, useApiMutation } from '../../integrations/api';
-import type { MessageCreateIn, MessageOut } from '../../../../../packages/api/src/messages';
-import type { RealtimeChannel } from '@supabase/supabase-js';
+import {
+  useApiQuery,
+  useApiMutation,
+  CurrentUser,
+} from '../../integrations/api';
 import { MatchOut } from '../../../../../packages/api/src/matches';
+import {
+  MessageCreateIn,
+  MessageOut,
+} from '../../../../../packages/api/src/messages';
+import { ReviewCreateIn } from '../../../../../packages/api/src/reviews';
 import { createClient } from '../../lib/supabase/client';
+import { ReviewModal } from '../../components/review-modal';
+import { Star } from 'lucide-react';
 
 export const Route = createFileRoute('/chat/$matchId')({
   component: RouteComponent,
@@ -16,118 +25,121 @@ function RouteComponent() {
 
   
   const { matchId } = Route.useParams();
+  console.log(matchId);
+  const { data: messages, isLoading, error } = useMessages(matchId);
+  console.log(messages);
+  const storeMessage = useStoreMessage();
   const { user: CurrentUser } = useAuth();
   const match = useMatch(matchId);
-  const storeMessage = useStoreMessage();
-  
-  const supabase = createClient();
-/*useEffect(() => {
-  const test = async () => {
-    const { data, error } = await supabase.from('Message').select('*').limit(1);
-    console.log(data, error);
-  };
-  test();
-}, []);*/
-
   const [chatMessages, setChatMessages] = useState<MessageOut[]>([]);
-  const channelRef = useRef<RealtimeChannel | null>(null);
-  //console.log(import.meta.env.VITE_SUPABASE_PUBLISHABLE_OR_ANON_KEY)
-  //console.log(import.meta.env.VITE_SUPABASE_URL)
-  // Load old messages
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const createReview = useCreateReview();
+
+  const supabase = createClient();
+
+  const otherUser = match.data
+    ? match.data.initiator.id === CurrentUser?.id
+      ? match.data.receiver
+      : match.data.initiator
+    : null;
+
   useEffect(() => {
-    const loadMessages = async () => {
-      const { data } = await supabase
-        .from('Message')
-        .select(`
-          id,
-          content,
-          sentAt,
-          match(id, initiatorId, receiverId, classId, createdAt),
-          sender(id, name),
-          receiver(id, name)
-        `)
-        .eq('matchId', matchId)
-        .order('sentAt', { ascending: true });
+    if (messages) setChatMessages(messages);
+  }, [messages]);
 
-        if (data) {
-          const messages: MessageOut[] = data.map((m: any) => ({
-            id: m.id,
-            content: m.content,
-            sentAt: new Date(m.sentAt),
-            match: m.match
-              ? { ...m.match, createdAt: new Date(m.match.createdAt) }
-              : undefined,
-            sender: m.sender ? { ...m.sender } : undefined,
-            receiver: m.receiver ? { ...m.receiver } : undefined,
-          }));
-      
-          setChatMessages(messages);
-        }
-    };
-
-    loadMessages();
-  }, [matchId]);
+  const sendMessage = async (receiverId: string, content: string) => {
+    const { data, error } = await supabase
+      .from('messages')
+      .insert([
+        { sender_id: CurrentUser?.id, receiver_id: receiverId, content },
+      ]);
+    if (error) console.error(error);
+  };
 
   // Subscribe to Realtime channel
   useEffect(() => {
     if (!CurrentUser) return;
 
-    const channel = supabase.channel(`chat-${matchId}`, {
-      config: { broadcast: { ack: true } },
-    });
-
-    channelRef.current = channel;
-
-    channel.on('broadcast', { event: 'new_message' }, (payload) => {
-      const msg = payload.payload as MessageOut;
-
-      setChatMessages((prev) =>
-        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
-      );
-    });
-
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        console.log('Realtime channel ready:', `chat-${matchId}`);
-      }
-    });
+    const channel = supabase
+      .channel(`messages:${matchId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `receiver_id=eq.${CurrentUser.id}`, // listen for messages to current user
+        },
+        (payload) => {
+          setChatMessages((prev) => [...prev, payload.new as MessageOut]);
+        },
+      )
+      .subscribe();
 
     return () => {
       channel.unsubscribe();
     };
-  }, [CurrentUser, matchId]);
+  }, [CurrentUser, supabase, matchId]);
 
-  // Send + broadcast
+  // Store messages in your database
+
   const handleSendMessage = async (content: string) => {
-    if (!CurrentUser || !match.data) return;
-
+    if (!match.data || !CurrentUser) return;
+    // setting recieverId correctly
     const receiverId =
-      match.data.initiator.id === CurrentUser.id
-        ? match.data.receiver.id
-        : match.data.initiator.id;
+      match.data?.initiator.id === CurrentUser?.id
+        ? match.data?.receiver.id
+        : match.data?.initiator.id;
+    // message to store
+    const messageToSave = await storeMessage.mutateAsync({
+      content,
+      matchId,
+      senderId: CurrentUser.id,
+      receiverId,
+    });
+    // persistence
+    setChatMessages((prev) => [...prev, messageToSave]);
+  };
+
+  // Handle review submission
+  // NOTE: Requires otherUser.id to be available
+  // If match.data doesn't load, this will show an error
+  const handleSubmitReview = async (rating: number, comment: string) => {
+    console.log('handleSubmitReview called with:', { rating, comment });
+    console.log('otherUser:', otherUser);
+
+    // Validate we have the other user's ID
+    if (!otherUser?.id) {
+      console.error('No otherUser ID available!');
+      alert(
+        'Cannot submit review - unable to identify the other user. Please try refreshing the page.',
+      );
+      return;
+    }
 
     try {
-      // Save in backend (NestJS)
-      const saved: MessageOut = await storeMessage.mutateAsync({
-        content,
-        matchId,
-        senderId: CurrentUser.id,
-        receiverId,
+      console.log('Submitting review to API for user:', otherUser.id);
+      const result = await createReview.mutateAsync({
+        revieweeId: otherUser.id, // ID of person being reviewed
+        rating,
+        comment: comment || undefined,
       });
-
-      // Optimistic update
-      setChatMessages((prev) => [...prev, saved]);
-
-      // Broadcast to others
-      await channelRef.current?.send({
-        type: 'broadcast',
-        event: 'new_message',
-        payload: saved,
-      });
-    } catch (err) {
-      console.error('Send message failed:', err);
+      console.log('Review submitted successfully:', result);
+      alert('Review submitted successfully!');
+    } catch (error: any) {
+      console.error('Review submission error:', error);
+      if (error.message?.includes('already reviewed')) {
+        alert('You have already reviewed this user!');
+      } else {
+        alert(`Failed to submit review: ${error.message || 'Unknown error'}`);
+      }
     }
   };
+
+  // console.log('match.data:', match.data);
+  // console.log('otherUser:', otherUser);
+  // console.log('isReviewModalOpen:', isReviewModalOpen);
+  // console.log('Will render modal?', Boolean(otherUser));
 
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
@@ -144,13 +156,30 @@ function RouteComponent() {
               </p>
             )}
           </div>
+          <div className="flex gap-3">
+            {/* Rate User Button - Opens review modal */}
+            <button
+              onClick={() => {
+                console.log(
+                  'Button clicked! Current state:',
+                  isReviewModalOpen,
+                );
+                setIsReviewModalOpen(true);
+                console.log('State should now be true');
+              }}
+              className="px-4 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all flex items-center gap-2"
+            >
+              <Star size={20} />
+              Rate User
+            </button>
 
-          <Link
-            to="/matches"
-            className="px-4 py-2 bg-linear-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all"
-          >
-            ← Back
-          </Link>
+            <Link
+              to="/matches"
+              className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all"
+            >
+              ← Back
+            </Link>
+          </div>
         </div>
 
         <div className="bg-card text-card-foreground border border-border rounded-xl shadow-xl p-4">
@@ -164,24 +193,61 @@ function RouteComponent() {
               user: {
                 name: m.sender?.id === CurrentUser?.id ? 'You' : m.sender?.name ?? 'Them',
               },
+              createdAt: (m.sentAt
+                ? new Date(m.sentAt)
+                : new Date()
+              ).toISOString(),
             }))}
-            onMessage={(msgs) => {
-              const text = msgs[0]?.content;
-              if (text) handleSendMessage(text);
-            }}
           />
         </div>
       </div>
+
+      {/* Review Modal - allows users to rate each other after study sessions */}
+      <ReviewModal
+        isOpen={isReviewModalOpen}
+        onClose={() => setIsReviewModalOpen(false)}
+        userName={otherUser?.name || 'User'}
+        onSubmit={handleSubmitReview}
+      />
     </div>
   );
 }
+
+interface ChatMessage {
+  id: string;
+  content: string;
+  user: {
+    name: string;
+  };
+  createdAt: string;
+}
+//get match info
 function useMatch(matchId: string) {
-  return useApiQuery<MatchOut>(['matches', matchId], `matches/${matchId}`, { method: 'GET' });
+  return useApiQuery<MatchOut>(['matches', matchId], `matches/${matchId}`, {
+    method: 'GET',
+  });
+}
+//get all prev messages
+function useMessages(matchId: string) {
+  return useApiQuery<Array<MessageOut>>(
+    ['messages', matchId],
+    `/messages/id/${matchId}`,
+    {
+      method: 'GET',
+    },
+  );
 }
 
 function useStoreMessage() {
   return useApiMutation<MessageCreateIn, MessageOut>({
     path: '/messages',
+    method: 'POST',
+  });
+}
+
+function useCreateReview() {
+  return useApiMutation<ReviewCreateIn, any>({
+    path: '/reviews',
     method: 'POST',
   });
 }

@@ -28,6 +28,8 @@ model User {
   matchesReceived  Match[]          @relation("receivedMatches")
   messagesSent     Message[]        @relation("sentMessages")
   messagesReceived Message[]        @relation("receivedMessages")
+  reviewsGiven     Review[]         @relation("reviewsGiven")
+  reviewsReceived  Review[]         @relation("reviewsReceived")
 }
 
 model Authentication {
@@ -113,4 +115,20 @@ model Message {
   match    Match @relation(fields: [matchId], references: [id])
   sender   User  @relation("sentMessages", fields: [senderId], references: [id])
   receiver User  @relation("receivedMessages", fields: [receiverId], references: [id])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  reviewerId String
+  revieweeId String
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+  isVisible  Boolean  @default(true)
+
+  reviewer User @relation("reviewsGiven", fields: [reviewerId], references: [id])
+  reviewee User @relation("reviewsReceived", fields: [revieweeId], references: [id])
+
+  @@unique([reviewerId, revieweeId])
+  @@index([revieweeId])
 }

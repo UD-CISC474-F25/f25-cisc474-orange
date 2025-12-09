@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { UserOut } from '../../../../packages/api/src/users';
-import { MatchOut } from '../../../../packages/api/src/matches';
+import { MatchOut, MatchCreateIn } from '../../../../packages/api/src/matches';
+import { useApiMutation } from '../integrations/api';
 import { useApiQuery } from '../integrations/api';
 import { useAuth } from '../hooks/useAuth';
 
@@ -26,6 +27,15 @@ function RouteComponent() {
     ['matches', 'me'],
     '/matches/me',
   );
+
+  // Create Match - MUST be at the top before any early returns
+  const createMatch = useApiMutation<MatchCreateIn, MatchOut>({
+    endpoint: () => ({
+      path: '/matches',
+      method: 'POST',
+    }),
+    invalidateKeys: [['matches', 'me']],
+  });
 
   const {
     data: users,
@@ -292,7 +302,7 @@ function RouteComponent() {
                     <div
                       className="bg-linear-to-r from-cyan-500 to-blue-500 h-2 rounded-full transition-all duration-500"
                       style={{
-                        width: `${Math.min((match.matchScore / 50) * 100, 100)}%`,
+                        width: `${Math.min((match.matchScore / 100) * 100, 100)}%`,
                       }}
                     />
                   </div>
@@ -331,7 +341,20 @@ function RouteComponent() {
                 </div>
 
                 {/* Connect Button */}
-                <button className="w-full px-4 py-2 bg-linear-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200">
+                <button
+                  onClick={() => {
+                    const classId = match.sharedClasses?.[0]?.classId;
+                    if (!classId) {
+                      return;
+                    }
+                    createMatch.mutate({
+                      receiverId: match.id,
+                      initiatorId: currentUser.id,
+                      classId: classId,
+                    });
+                  }}
+                  className="w-full px-4 py-2 bg-linear-to-r from-cyan-500 to-blue-500 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+                >
                   Connect
                 </button>
               </div>
@@ -339,6 +362,6 @@ function RouteComponent() {
           </div>
         )}
       </div>
-    </div>
+    </div >
   );
 }
