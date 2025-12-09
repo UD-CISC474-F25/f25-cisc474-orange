@@ -12,7 +12,14 @@ export class MatchesService {
     }
 
     findOne(id: string) {
-        return this.prisma.match.findFirst({ where: { id } });
+        return this.prisma.match.findFirst({
+            where: { id },
+            include: {
+                initiator: true,
+                receiver: true,
+                class: true
+            }
+        });
     }
 
     createMatch(matchData: MatchCreateIn) {
