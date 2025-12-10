@@ -41,43 +41,20 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
   const createReview = useCreateReview();
 
   const otherUser = getOtherUser(match, CurrentUser?.id);
+  const lastProcessedRef = useRef<string | null>(null);
 
 
-  
+  const pressedSend = useRef(false);
+
   // load
-  useEffect(() => {
-    const loadMessages = async () => {
-      const { data } = await supabase
-        .from('Message')
-        .select(`
-          id,
-          content,
-          sentAt,
-          match(id, initiatorId, receiverId, classId, createdAt),
-          sender(id, name),
-          receiver(id, name)
-        `)
-        .eq('matchId', matchId)
-        .order('sentAt', { ascending: true });
+  
+  const loadedRef = useRef(false);
 
-        if (data) {
-          const messages: MessageOut[] = data.map((m: any) => ({
-            id: m.id,
-            content: m.content,
-            sentAt: new Date(m.sentAt),
-            match: m.match
-              ? { ...m.match, createdAt: new Date(m.match.createdAt) }
-              : undefined,
-            sender: m.sender ? { ...m.sender } : undefined,
-            receiver: m.receiver ? { ...m.receiver } : undefined,
-          }));
-      
-          setChatMessages(messages);
-        }
-    };
-
-    loadMessages();
-  }, [matchId]);
+useEffect(() => {
+  if (!messages || loadedRef.current) return;
+  setChatMessages(messages);
+  loadedRef.current = true;
+}, [messages]);
 
   // Subscribe to Realtime channel
   useEffect(() => {
@@ -244,9 +221,21 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
               },
             }))}
             onMessage={(msgs) => {
-              console.log('onMessage triggered:', msgs);
-              const text = msgs[0]?.content;
-              if (text) handleSendMessage(text);
+              if (!msgs.length) return;
+             
+              const last = msgs[msgs.length - 1];
+            
+              const text = last.content?.trim();
+              if (!text) return;
+              if (lastProcessedRef.current === text) return;
+              const alreadySent = chatMessages.some(
+                (m) =>
+                  m.content === text &&
+                  m.sender?.id === CurrentUser?.id
+              );
+              if (alreadySent) return;
+              lastProcessedRef.current = text;
+              handleSendMessage(text);
             }}
           />
         </div>
