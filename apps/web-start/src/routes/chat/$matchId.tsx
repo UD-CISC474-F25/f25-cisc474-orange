@@ -50,13 +50,10 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
 
   // load
   
-  const loadedRef = useRef(false);
-
-useEffect(() => {
-  if (!messages || loadedRef.current) return;
-  setChatMessages(messages);
-  loadedRef.current = true;
-}, [messages]);
+  useEffect(() => {
+    if (!messages) return;
+    setChatMessages(messages);
+  }, [messages]);
 
   // Subscribe to Realtime channel
   useEffect(() => {
