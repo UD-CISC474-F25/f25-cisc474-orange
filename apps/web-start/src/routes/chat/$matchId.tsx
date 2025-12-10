@@ -241,7 +241,8 @@ useEffect(() => {
               if (!msgs.length) return;
              
               const last = msgs[msgs.length - 1];
-            
+              if (last.user?.id !== CurrentUser.id) return;
+              
               const text = last.content?.trim();
               if (!text) return;
               if (lastProcessedRef.current === text) return;
