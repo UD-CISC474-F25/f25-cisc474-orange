@@ -24,6 +24,8 @@ export const Route = createFileRoute('/chat/$matchId')({
 });
 
 function RouteComponent() {
+  const { user: CurrentUser, isLoading: authLoading} = useAuth();
+
   const supabase = createClient();
   const channelRef = useRef<RealtimeChannel | null>(null);
   
@@ -37,16 +39,13 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
     error: messagesError, } = useMessages(matchId);
   
   const storeMessage = useStoreMessage();
-  const { user: CurrentUser} = useAuth();
   const [chatMessages, setChatMessages] = useState<MessageOut[]>([]);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const createReview = useCreateReview();
 
   const otherUser = getOtherUser(match, CurrentUser?.id);
-  const lastProcessedRef = useRef<string | null>(null);
+  const [input, setInput] = useState('');
 
-
-  const pressedSend = useRef(false);
 
   // load
   
@@ -67,10 +66,11 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
 
     channel.on('broadcast', { event: 'new_message' }, (payload) => {
       const msg = payload.payload as MessageOut;
-
-      setChatMessages((prev) =>
-        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
-      );
+    
+      
+      if (msg.sender.id === CurrentUser?.id) return;
+    
+      setChatMessages((prev) => [...prev, msg]);
     });
 
     channel.subscribe((status) => {
@@ -86,37 +86,38 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
 
   // Send + broadcast
   const handleSendMessage = async (content: string) => {
-    console.log(CurrentUser, match)
-
-    if (!CurrentUser || !match) return;
-    console.log('handleSendMessage called with:', content); 
-
+    if (!CurrentUser || !match) {
+      console.warn('Missing user or match');
+      return;
+    }
+  
     const receiverId =
       match.initiator.id === CurrentUser.id
         ? match.receiver.id
         : match.initiator.id;
-
+  
     try {
-      // Save in backend (NestJS)
-      const saved: MessageOut = await storeMessage.mutateAsync({
+      console.log(' Sending:', content);
+  
+      const saved = await storeMessage.mutateAsync({
         content,
         matchId,
         senderId: CurrentUser.id,
         receiverId,
       });
-      console.log('saved message', saved);
-
-      // Optimistic update
+  
+      console.log(' Saved:', saved);
+  
       setChatMessages((prev) => [...prev, saved]);
 
-      // Broadcast to others
       await channelRef.current?.send({
         type: 'broadcast',
         event: 'new_message',
         payload: saved,
       });
-    } catch (err) {
-      console.error('Send message failed:', err);
+    } catch (err: any) {
+      console.error(' Send failed:', err);
+      alert(err?.message ?? 'Send failed');
     }
   };
   
@@ -129,6 +130,15 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
     console.log('handleSubmitReview called with:', { rating, comment });
     console.log('otherUser:', otherUser);
 
+    if (authLoading) {
+      console.warn('Auth still loading');
+      return;
+    }
+  
+    if (!CurrentUser || !match) {
+      console.warn('Missing user or match');
+      return;
+    }
     // Validate we have the other user's ID
     if (!otherUser?.id) {
       console.error('No otherUser ID available!');
@@ -137,6 +147,8 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
       );
       return;
     }
+
+    
 
     try {
       console.log('Submitting review to API for user:', otherUser.id);
@@ -167,9 +179,10 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
     console.log('messagesError:', messagesError);
   }, [messages, messagesLoading, messagesError]);
 
-  console.log('other user name' , otherUser?.name)
-  console.log('matchId value:', matchId);
-  console.log('match ', match)
+  //console.log('other user name' , otherUser?.name)
+  //console.log('matchId value:', matchId);
+  //console.log('match ', match);
+  //console.log('auth', authLoading );
   if (matchLoading || !match || !CurrentUser) {
     return <div>Loading...</div>;
   }
@@ -229,30 +242,50 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
               user: {
                 id: m.sender?.id,                      
                 name:
-                  m.sender?.id === CurrentUser?.id
+                  m.sender?.id === CurrentUser.id
                     ? CurrentUser.name
                     : otherUser?.name ?? 'Them',        
               },
             }))}
-            onMessage={(msgs) => {
-              if (!msgs.length) return;
-             
-              const last = msgs[msgs.length - 1];
-              if (last.user?.id !== CurrentUser.id) return;
-              
-              const text = last.content?.trim();
-              if (!text) return;
-              if (lastProcessedRef.current === text) return;
-              const alreadySent = chatMessages.some(
-                (m) =>
-                  m.content === text &&
-                  m.sender?.id === CurrentUser?.id
-              );
-              if (alreadySent) return;
-              lastProcessedRef.current = text;
-              handleSendMessage(text);
-            }}
+            
+            
           />
+          {/*input form*/}
+          <form
+  onSubmit={(e) => {
+    e.preventDefault();
+
+    if (!input.trim()) return;
+
+    handleSendMessage(input.trim());
+    setInput('');
+  }}
+  className="flex gap-2 pt-2 border-t border-white/10"
+>
+  <input
+    value={input}
+    onChange={(e) => setInput(e.target.value)}
+    placeholder="Type a message…"
+    className="
+      flex-1 px-4 py-2 rounded-lg
+      bg-white/10 text-white placeholder-gray-400
+      outline-none focus:ring focus:ring-cyan-500/40
+    "
+  />
+
+  <button
+    type="submit"
+    className="
+      px-4 py-2 rounded-lg
+      bg-linear-to-r from-cyan-500 to-blue-500
+      text-white font-semibold
+      hover:opacity-90
+    "
+  >
+    Send
+  </button>
+</form>
+    
         </div>
       </div>
 
