@@ -28,27 +28,23 @@ export class MessagesController {
     }
 
     @UseGuards(AuthGuard('jwt'))
-    @Get('match/:matchId')
-    getAllMessagesforMatch(@Param('matchId') matchId: string) {
-        return this.messagesService.findByMatchId(matchId)
-    }
-
-    @UseGuards(AuthGuard('jwt'))
     @Get(':id')
     findOne(@Param('id') id: string) {
         return this.messagesService.findOne(id);
     }
-  
-    @UseGuards(AuthGuard('jwt'))
-    @Post()
-    createMessage(@Body() createMessageDto: MessageCreateIn) {
-        return this.messagesService.createMessage(createMessageDto);
-    }
+
     @UseGuards(AuthGuard('jwt'))
     @Get('id/:matchId')
     getAllMessagesforId(@Param('matchId') matchId: string){
         return this.messagesService.findByMatchId(matchId)
     }
+    
+    @UseGuards(AuthGuard('jwt'))
+    @Post()
+    createMessage(@Body() createMessageDto: MessageCreateIn) {
+        return this.messagesService.createMessage(createMessageDto);
+    }
+
     @UseGuards(AuthGuard('jwt'))
     @Patch(':id')
     updateMessageById(@Param('id') id: string, @Body() updateMessageDto: MessageUpdateIn) {
