@@ -1,5 +1,10 @@
-import { createFileRoute, useParams, Link,useLocation } from '@tanstack/react-router';
-import { useEffect, useState,useRef } from 'react';
+import {
+  createFileRoute,
+  useParams,
+  Link,
+  useLocation,
+} from '@tanstack/react-router';
+import { useEffect, useState, useRef } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { RealtimeChat } from '../../components/realtime-chat';
 import {
@@ -18,6 +23,9 @@ import { ReviewModal } from '../../components/review-modal';
 import { Star } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
+interface ChatRouteState {
+  matchId?: string;
+}
 
 export const Route = createFileRoute('/chat/$matchId')({
   component: RouteComponent,
@@ -26,18 +34,20 @@ export const Route = createFileRoute('/chat/$matchId')({
 function RouteComponent() {
   const supabase = createClient();
   const channelRef = useRef<RealtimeChannel | null>(null);
-  
-  const { matchId } = Route.useParams();
-const { state } = useLocation() as { state?: ChatRouteState };
 
-const { data: match, isLoading: matchLoading } = useMatch(matchId);
-  
-  const { data: messages,
+  const { matchId } = Route.useParams();
+  const { state } = useLocation() as { state?: ChatRouteState };
+
+  const { data: match, isLoading: matchLoading } = useMatch(matchId);
+
+  const {
+    data: messages,
     isLoading: messagesLoading,
-    error: messagesError, } = useMessages(matchId);
-  
+    error: messagesError,
+  } = useMessages(matchId);
+
   const storeMessage = useStoreMessage();
-  const { user: CurrentUser} = useAuth();
+  const { user: CurrentUser } = useAuth();
   const [chatMessages, setChatMessages] = useState<MessageOut[]>([]);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const createReview = useCreateReview();
@@ -45,11 +55,10 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
   const otherUser = getOtherUser(match, CurrentUser?.id);
   const lastProcessedRef = useRef<string | null>(null);
 
-
   const pressedSend = useRef(false);
 
   // load
-  
+
   useEffect(() => {
     if (!messages) return;
     setChatMessages(messages);
@@ -69,7 +78,7 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
       const msg = payload.payload as MessageOut;
 
       setChatMessages((prev) =>
-        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
       );
     });
 
@@ -86,10 +95,10 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
 
   // Send + broadcast
   const handleSendMessage = async (content: string) => {
-    console.log(CurrentUser, match)
+    console.log(CurrentUser, match);
 
     if (!CurrentUser || !match) return;
-    console.log('handleSendMessage called with:', content); 
+    console.log('handleSendMessage called with:', content);
 
     const receiverId =
       match.initiator.id === CurrentUser.id
@@ -119,36 +128,47 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
       console.error('Send message failed:', err);
     }
   };
-  
 
-  
   // Handle review submission
   // NOTE: Requires otherUser.id to be available
   // If match.data doesn't load, this will show an error
   const handleSubmitReview = async (rating: number, comment: string) => {
     console.log('handleSubmitReview called with:', { rating, comment });
-    console.log('otherUser:', otherUser);
 
     // Validate we have the other user's ID
-    if (!otherUser?.id) {
-      console.error('No otherUser ID available!');
-      alert(
-        'Cannot submit review - unable to identify the other user. Please try refreshing the page.',
-      );
+    if (!match || !CurrentUser) {
+      console.error('Missing match or current user data');
+      alert('Cannot submit review - please try refreshing the page.');
       return;
     }
 
+    // Get the other user's ID from the match table
+    const otherUserId =
+      match.initiator.id === CurrentUser.id
+        ? match.receiver.id
+        : match.initiator.id;
+
+    console.log('Current user ID:', CurrentUser.id);
+    console.log('Other user ID:', otherUserId);
+
     try {
-      console.log('Submitting review to API for user:', otherUser.id);
+      console.log('Submitting review to API for user:', otherUserId);
+
       const result = await createReview.mutateAsync({
-        revieweeId: otherUser.id, // ID of person being reviewed
+        revieweeId: otherUserId, // ID of person being reviewed (from match table)
         rating,
         comment: comment || undefined,
       });
-      console.log('Review submitted successfully:', result);
+
+      console.log('Review API response:', result);
+
+      // Close modal on success
+      setIsReviewModalOpen(false);
       alert('Review submitted successfully!');
     } catch (error: any) {
       console.error('Review submission error:', error);
+      console.error('Error details:', error.response?.data || error.message);
+
       if (error.message?.includes('already reviewed')) {
         alert('You have already reviewed this user!');
       } else {
@@ -161,26 +181,25 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
   // console.log('otherUser:', otherUser);
   // console.log('isReviewModalOpen:', isReviewModalOpen);
   // console.log('Will render modal?', Boolean(otherUser));
+
   useEffect(() => {
     console.log('RAW messages from API:', messages);
     console.log('messagesLoading:', messagesLoading);
     console.log('messagesError:', messagesError);
   }, [messages, messagesLoading, messagesError]);
 
-  console.log('other user name' , otherUser?.name)
+  console.log('other user name', otherUser?.name);
   console.log('matchId value:', matchId);
-  console.log('match ', match)
+  console.log('match ', match);
   if (matchLoading || !match || !CurrentUser) {
     return <div>Loading...</div>;
   }
 
-  
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6 flex items-center justify-between">
           <div>
-         
             <h1 className="text-3xl font-bold text-white mb-1">Chat</h1>
             {match && (
               <p className="text-gray-300">
@@ -202,7 +221,7 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
                 setIsReviewModalOpen(true);
                 console.log('State should now be true');
               }}
-              className="px-4 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all flex items-center gap-2"
+              className="px-4 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Star size={20} />
               Rate User
@@ -219,7 +238,7 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
 
         <div className="bg-card text-card-foreground border border-border rounded-xl shadow-xl p-4">
           <RealtimeChat
-            key={matchId}  
+            key={matchId}
             roomName={`chat-${matchId}`}
             username={CurrentUser?.name || 'You'}
             messages={chatMessages.map((m) => ({
@@ -227,26 +246,24 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
               content: m.content,
               createdAt: new Date(m.sentAt).toISOString(),
               user: {
-                id: m.sender?.id,                      
+                id: m.sender?.id,
                 name:
                   m.sender?.id === CurrentUser?.id
                     ? CurrentUser.name
-                    : otherUser?.name ?? 'Them',        
+                    : (otherUser?.name ?? 'Them'),
               },
             }))}
             onMessage={(msgs) => {
               if (!msgs.length) return;
-             
+
               const last = msgs[msgs.length - 1];
               if (last.user?.id !== CurrentUser.id) return;
-              
+
               const text = last.content?.trim();
               if (!text) return;
               if (lastProcessedRef.current === text) return;
               const alreadySent = chatMessages.some(
-                (m) =>
-                  m.content === text &&
-                  m.sender?.id === CurrentUser?.id
+                (m) => m.content === text && m.sender?.id === CurrentUser?.id,
               );
               if (alreadySent) return;
               lastProcessedRef.current = text;
@@ -305,7 +322,13 @@ function useCreateReview() {
     method: 'POST',
   });
 }
-function getOtherUser(match: MatchOut | undefined, currentUserId: string | undefined) {
+
+function getOtherUser(
+  match: MatchOut | undefined,
+  currentUserId: string | undefined,
+) {
   if (!match || !currentUserId) return null;
-  return match.initiator.id === currentUserId ? match.receiver : match.initiator;
+  return match.initiator.id === currentUserId
+    ? match.receiver
+    : match.initiator;
 }
