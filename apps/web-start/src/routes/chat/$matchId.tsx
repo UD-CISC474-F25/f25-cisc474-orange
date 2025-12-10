@@ -32,7 +32,9 @@ const { state } = useLocation() as { state?: ChatRouteState };
 
 const { data: match, isLoading: matchLoading } = useMatch(matchId);
   
-  const { data: messages, isLoading, error } = useMessages(matchId);
+  const { data: messages,
+    isLoading: messagesLoading,
+    error: messagesError, } = useMessages(matchId);
   
   const storeMessage = useStoreMessage();
   const { user: CurrentUser} = useAuth();
@@ -162,16 +164,26 @@ useEffect(() => {
   // console.log('otherUser:', otherUser);
   // console.log('isReviewModalOpen:', isReviewModalOpen);
   // console.log('Will render modal?', Boolean(otherUser));
-  
-  if (matchLoading || !match || !CurrentUser || !otherUser) {
+  useEffect(() => {
+    console.log('RAW messages from API:', messages);
+    console.log('messagesLoading:', messagesLoading);
+    console.log('messagesError:', messagesError);
+  }, [messages, messagesLoading, messagesError]);
+
+  console.log('other user name' , otherUser?.name)
+  console.log('matchId value:', matchId);
+  console.log('match ', match)
+  if (matchLoading || !match || !CurrentUser) {
     return <div>Loading...</div>;
   }
+
+  
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6 flex items-center justify-between">
           <div>
-          
+         
             <h1 className="text-3xl font-bold text-white mb-1">Chat</h1>
             {match && (
               <p className="text-gray-300">
@@ -210,6 +222,7 @@ useEffect(() => {
 
         <div className="bg-card text-card-foreground border border-border rounded-xl shadow-xl p-4">
           <RealtimeChat
+            key={matchId}  
             roomName={`chat-${matchId}`}
             username={CurrentUser?.name || 'You'}
             messages={chatMessages.map((m) => ({
@@ -217,7 +230,11 @@ useEffect(() => {
               content: m.content,
               createdAt: new Date(m.sentAt).toISOString(),
               user: {
-                name: m.sender?.id === CurrentUser?.id ? 'You' : m.sender?.name ?? 'Them',
+                id: m.sender?.id,                      
+                name:
+                  m.sender?.id === CurrentUser?.id
+                    ? CurrentUser.name
+                    : otherUser?.name ?? 'Them',        
               },
             }))}
             onMessage={(msgs) => {
@@ -269,8 +286,8 @@ function useMatch(matchId: string) {
 //get all prev messages
 function useMessages(matchId: string) {
   return useApiQuery<Array<MessageOut>>(
-    ['match', matchId],
-    `messages/match/${matchId}`,
+    ['messages', matchId],
+    `/messages/match/${matchId}`,
     {
       method: 'GET',
     },
