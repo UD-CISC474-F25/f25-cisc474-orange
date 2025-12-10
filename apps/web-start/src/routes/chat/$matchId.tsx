@@ -43,9 +43,7 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
   const otherUser = getOtherUser(match, CurrentUser?.id);
 
 
-  if (matchLoading || !match || !CurrentUser || !otherUser) {
-    return <div>Loading...</div>;
-  }
+  
   // load
   useEffect(() => {
     const loadMessages = async () => {
@@ -188,6 +186,9 @@ const { data: match, isLoading: matchLoading } = useMatch(matchId);
   // console.log('isReviewModalOpen:', isReviewModalOpen);
   // console.log('Will render modal?', Boolean(otherUser));
   
+  if (matchLoading || !match || !CurrentUser || !otherUser) {
+    return <div>Loading...</div>;
+  }
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -279,8 +280,8 @@ function useMatch(matchId: string) {
 //get all prev messages
 function useMessages(matchId: string) {
   return useApiQuery<Array<MessageOut>>(
-    ['messages', matchId],
-    `/messages/id/${matchId}`,
+    ['match', matchId],
+    `messages/match/${matchId}`,
     {
       method: 'GET',
     },

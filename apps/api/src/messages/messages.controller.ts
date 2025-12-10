@@ -21,6 +21,11 @@ export class MessagesController {
     findAll() {
         return this.messagesService.findAll();
     }
+    @UseGuards(AuthGuard('jwt'))
+    @Get('match/:matchId')
+    getAllMessagesforMatch(@Param('matchId') matchId: string) {
+        return this.messagesService.findByMatchId(matchId)
+    }
 
     @UseGuards(AuthGuard('jwt'))
     @Get(':id')
@@ -28,11 +33,11 @@ export class MessagesController {
         return this.messagesService.findOne(id);
     }
 
-    @UseGuards(AuthGuard('jwt'))
+    /*@UseGuards(AuthGuard('jwt'))
     @Get('id/:matchId')
     getAllMessagesforId(@Param('matchId') matchId: string){
         return this.messagesService.findByMatchId(matchId)
-    }
+    }*/
     
     @UseGuards(AuthGuard('jwt'))
     @Post()
