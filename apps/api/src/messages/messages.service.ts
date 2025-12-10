@@ -19,8 +19,19 @@ export class MessagesService {
         return this.prisma.message.create({ data: messageData });
     }
 
-    async findByMatchId( matchId:string){
-        return this.prisma.message.findMany({where: {matchId}})
+    async findByMatchId(matchId: string) {
+        const messages = await this.prisma.message.findMany({
+            where: { matchId },
+            include: {
+                sender: true,
+                receiver: true,
+                match: true
+            },
+            orderBy: {
+                sentAt: 'asc'
+            }
+        });
+        return messages;
     }
     async updateMessageById(id: string, messageData: MessageUpdateIn) {
         const findMessage = await this.findOne(id);
