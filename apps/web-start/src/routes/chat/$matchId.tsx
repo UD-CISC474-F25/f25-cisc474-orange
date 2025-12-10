@@ -1,5 +1,5 @@
-import { createFileRoute, useParams, Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { createFileRoute, useParams, Link,useLocation } from '@tanstack/react-router';
+import { useEffect, useState,useRef } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { RealtimeChat } from '../../components/realtime-chat';
 import {
@@ -16,89 +16,115 @@ import { ReviewCreateIn } from '../../../../../packages/api/src/reviews';
 import { createClient } from '../../lib/supabase/client';
 import { ReviewModal } from '../../components/review-modal';
 import { Star } from 'lucide-react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+
 
 export const Route = createFileRoute('/chat/$matchId')({
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  //
+  const supabase = createClient();
+  const channelRef = useRef<RealtimeChannel | null>(null);
+  
   const { matchId } = Route.useParams();
-  console.log(matchId);
-  const { data: messages, isLoading, error } = useMessages(matchId);
-  console.log(messages);
+const { state } = useLocation() as { state?: ChatRouteState };
+
+const { data: match, isLoading: matchLoading } = useMatch(matchId);
+  
+  const { data: messages,
+    isLoading: messagesLoading,
+    error: messagesError, } = useMessages(matchId);
+  
   const storeMessage = useStoreMessage();
-  const { user: CurrentUser } = useAuth();
-  const match = useMatch(matchId);
+  const { user: CurrentUser} = useAuth();
   const [chatMessages, setChatMessages] = useState<MessageOut[]>([]);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const createReview = useCreateReview();
 
-  const supabase = createClient();
+  const otherUser = getOtherUser(match, CurrentUser?.id);
+  const lastProcessedRef = useRef<string | null>(null);
 
-  const otherUser = match.data
-    ? match.data.initiator.id === CurrentUser?.id
-      ? match.data.receiver
-      : match.data.initiator
-    : null;
 
-  useEffect(() => {
-    if (messages) setChatMessages(messages);
-  }, [messages]);
+  const pressedSend = useRef(false);
 
-  const sendMessage = async (receiverId: string, content: string) => {
-    const { data, error } = await supabase
-      .from('messages')
-      .insert([
-        { sender_id: CurrentUser?.id, receiver_id: receiverId, content },
-      ]);
-    if (error) console.error(error);
-  };
+  // load
+  
+  const loadedRef = useRef(false);
 
+useEffect(() => {
+  if (!messages || loadedRef.current) return;
+  setChatMessages(messages);
+  loadedRef.current = true;
+}, [messages]);
+
+  // Subscribe to Realtime channel
   useEffect(() => {
     if (!CurrentUser) return;
 
-    const channel = supabase
-      .channel(`messages:${matchId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'messages',
-          filter: `receiver_id=eq.${CurrentUser.id}`, // listen for messages to current user
-        },
-        (payload) => {
-          setChatMessages((prev) => [...prev, payload.new as MessageOut]);
-        },
-      )
-      .subscribe();
+    const channel = supabase.channel(`chat-${matchId}`, {
+      config: { broadcast: { ack: true } },
+    });
+
+    channelRef.current = channel;
+
+    channel.on('broadcast', { event: 'new_message' }, (payload) => {
+      const msg = payload.payload as MessageOut;
+
+      setChatMessages((prev) =>
+        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+      );
+    });
+
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        console.log('Realtime channel ready:', `chat-${matchId}`);
+      }
+    });
 
     return () => {
       channel.unsubscribe();
     };
-  }, [CurrentUser, supabase, matchId]);
+  }, [CurrentUser, matchId]);
 
-  // Store messages in your database
-
+  // Send + broadcast
   const handleSendMessage = async (content: string) => {
-    if (!match.data || !CurrentUser) return;
-    // setting recieverId correctly
-    const receiverId =
-      match.data?.initiator.id === CurrentUser?.id
-        ? match.data?.receiver.id
-        : match.data?.initiator.id;
-    // message to store
-    const messageToSave = await storeMessage.mutateAsync({
-      content,
-      matchId,
-      senderId: CurrentUser.id,
-      receiverId,
-    });
-    // persistence
-    setChatMessages((prev) => [...prev, messageToSave]);
-  };
+    console.log(CurrentUser, match)
 
+    if (!CurrentUser || !match) return;
+    console.log('handleSendMessage called with:', content); 
+
+    const receiverId =
+      match.initiator.id === CurrentUser.id
+        ? match.receiver.id
+        : match.initiator.id;
+
+    try {
+      // Save in backend (NestJS)
+      const saved: MessageOut = await storeMessage.mutateAsync({
+        content,
+        matchId,
+        senderId: CurrentUser.id,
+        receiverId,
+      });
+      console.log('saved message', saved);
+
+      // Optimistic update
+      setChatMessages((prev) => [...prev, saved]);
+
+      // Broadcast to others
+      await channelRef.current?.send({
+        type: 'broadcast',
+        event: 'new_message',
+        payload: saved,
+      });
+    } catch (err) {
+      console.error('Send message failed:', err);
+    }
+  };
+  
+
+  
   // Handle review submission
   // NOTE: Requires otherUser.id to be available
   // If match.data doesn't load, this will show an error
@@ -138,19 +164,33 @@ function RouteComponent() {
   // console.log('otherUser:', otherUser);
   // console.log('isReviewModalOpen:', isReviewModalOpen);
   // console.log('Will render modal?', Boolean(otherUser));
+  useEffect(() => {
+    console.log('RAW messages from API:', messages);
+    console.log('messagesLoading:', messagesLoading);
+    console.log('messagesError:', messagesError);
+  }, [messages, messagesLoading, messagesError]);
 
+  console.log('other user name' , otherUser?.name)
+  console.log('matchId value:', matchId);
+  console.log('match ', match)
+  if (matchLoading || !match || !CurrentUser) {
+    return <div>Loading...</div>;
+  }
+
+  
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-purple-900 to-slate-900 p-6 pb-24">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/20 p-6 flex items-center justify-between">
           <div>
+         
             <h1 className="text-3xl font-bold text-white mb-1">Chat</h1>
-            {match.data && (
+            {match && (
               <p className="text-gray-300">
                 With:{' '}
-                {match.data.initiator.id === CurrentUser?.id
-                  ? match.data.receiver.name
-                  : match.data.initiator.name}
+                {match.initiator.id === CurrentUser.id
+                  ? match.receiver.name
+                  : match.initiator.name}
               </p>
             )}
           </div>
@@ -182,19 +222,39 @@ function RouteComponent() {
 
         <div className="bg-card text-card-foreground border border-border rounded-xl shadow-xl p-4">
           <RealtimeChat
+            key={matchId}  
             roomName={`chat-${matchId}`}
             username={CurrentUser?.name || 'You'}
             messages={chatMessages.map((m) => ({
               id: m.id,
               content: m.content,
+              createdAt: new Date(m.sentAt).toISOString(),
               user: {
-                name: m.sender?.id === CurrentUser?.id ? 'You' : 'Them',
+                id: m.sender?.id,                      
+                name:
+                  m.sender?.id === CurrentUser?.id
+                    ? CurrentUser.name
+                    : otherUser?.name ?? 'Them',        
               },
-              createdAt: (m.sentAt
-                ? new Date(m.sentAt)
-                : new Date()
-              ).toISOString(),
             }))}
+            onMessage={(msgs) => {
+              if (!msgs.length) return;
+             
+              const last = msgs[msgs.length - 1];
+              if (last.user?.id !== CurrentUser.id) return;
+              
+              const text = last.content?.trim();
+              if (!text) return;
+              if (lastProcessedRef.current === text) return;
+              const alreadySent = chatMessages.some(
+                (m) =>
+                  m.content === text &&
+                  m.sender?.id === CurrentUser?.id
+              );
+              if (alreadySent) return;
+              lastProcessedRef.current = text;
+              handleSendMessage(text);
+            }}
           />
         </div>
       </div>
@@ -220,7 +280,7 @@ interface ChatMessage {
 }
 //get match info
 function useMatch(matchId: string) {
-  return useApiQuery<MatchOut>(['matches', matchId], `matches/${matchId}`, {
+  return useApiQuery<MatchOut>(['matches', matchId], `/matches/${matchId}`, {
     method: 'GET',
   });
 }
@@ -228,7 +288,7 @@ function useMatch(matchId: string) {
 function useMessages(matchId: string) {
   return useApiQuery<Array<MessageOut>>(
     ['messages', matchId],
-    `/messages/id/${matchId}`,
+    `/messages/match/${matchId}`,
     {
       method: 'GET',
     },
@@ -247,4 +307,8 @@ function useCreateReview() {
     path: '/reviews',
     method: 'POST',
   });
+}
+function getOtherUser(match: MatchOut | undefined, currentUserId: string | undefined) {
+  if (!match || !currentUserId) return null;
+  return match.initiator.id === currentUserId ? match.receiver : match.initiator;
 }

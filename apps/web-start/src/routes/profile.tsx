@@ -50,6 +50,18 @@ const useDeleteUserClass = () =>
     }),
     invalidateKeys: [['users', 'me'], ['userClasses']],
   });
+  const useUserReviews = (userId: string | undefined) =>
+    useApiQuery<{
+      reviews: Array<ReviewOut>;
+      averageRating: number;
+      totalReviews: number;
+    }>(
+      ['reviews', 'user', userId],
+      `/reviews/user/${userId}`,
+      {
+        enabled: !!userId,
+      } as any, // ← Add this to suppress the error
+    );
 
 const DAYS_OF_WEEK = [
   'Monday',
@@ -60,6 +72,8 @@ const DAYS_OF_WEEK = [
   'Saturday',
   'Sunday',
 ];
+
+
 
 const RouteComponent = () => {
   const { user: dbUser } = useAuth();
@@ -72,19 +86,7 @@ const RouteComponent = () => {
   const { data: allClasses = [] } = useClasses();
   const deleteUserClass = useDeleteUserClass();
 
-  const useUserReviews = (userId: string | undefined) =>
-    useApiQuery<{
-      reviews: Array<ReviewOut>;
-      averageRating: number;
-      totalReviews: number;
-    }>(
-      ['reviews', 'user', userId],
-      `/reviews/user/${userId || ''}`,
-      {
-        enabled: !!userId,
-      } as any, // ← Add this to suppress the error
-    );
-
+  
   // Then update how you use it (replace the existing lines):
   const { data: reviewData } = useUserReviews(dbUser?.id);
   const userReviews = reviewData?.reviews || [];
