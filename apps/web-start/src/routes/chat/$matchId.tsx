@@ -265,6 +265,7 @@ function RouteComponent() {
                     : (otherUser?.name ?? 'Them'),
               },
             }))}
+            showInput={false}
             
             
           />
@@ -286,8 +287,9 @@ function RouteComponent() {
     placeholder="Type a message…"
     className="
       flex-1 px-4 py-2 rounded-lg
-      bg-white/10 text-white placeholder-gray-400
-      outline-none focus:ring focus:ring-cyan-500/40
+    bg-slate-900 text-white caret-white
+    placeholder-gray-400
+    outline-none focus:ring focus:ring-cyan-500/40
     "
   />
 
