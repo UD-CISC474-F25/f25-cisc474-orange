@@ -15,6 +15,7 @@ interface RealtimeChatProps {
   username: string
   onMessage?: (messages: ChatMessage[]) => void
   messages?: ChatMessage[]
+  showInput?: boolean
 }
 
 /**
@@ -23,6 +24,7 @@ interface RealtimeChatProps {
  * @param username - The username of the user
  * @param onMessage - The callback function to handle the messages. Useful if you want to store the messages in a database.
  * @param messages - The messages to display in the chat. Useful if you want to display messages from a database.
+ * @param showInput - Whether to show the input form. Default is true.
  * @returns The chat component
  */
 export const RealtimeChat = ({
@@ -30,6 +32,7 @@ export const RealtimeChat = ({
   username,
   onMessage,
   messages: initialMessages = [],
+  showInput = true,
 }: RealtimeChatProps) => {
   const { containerRef, scrollToBottom } = useChatScroll()
 
@@ -108,28 +111,30 @@ export const RealtimeChat = ({
         </div>
       </div>
 
-      <form onSubmit={handleSendMessage} className="flex w-full gap-2 border-t border-border p-4">
-        <Input
-          className={cn(
-            'rounded-full bg-background text-sm transition-all duration-300',
-            isConnected && newMessage.trim() ? 'w-[calc(100%-36px)]' : 'w-full'
-          )}
-          type="text"
-          value={newMessage}
-          onChange={(e) => setNewMessage(e.target.value)}
-          placeholder="Type a message..."
-          disabled={!isConnected}
-        />
-        {isConnected && newMessage.trim() && (
-          <Button
-            className="aspect-square rounded-full animate-in fade-in slide-in-from-right-4 duration-300"
-            type="submit"
+      {showInput && (
+        <form onSubmit={handleSendMessage} className="flex w-full gap-2 border-t border-border p-4">
+          <Input
+            className={cn(
+              'rounded-full bg-background text-sm transition-all duration-300',
+              isConnected && newMessage.trim() ? 'w-[calc(100%-36px)]' : 'w-full'
+            )}
+            type="text"
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            placeholder="Type a message..."
             disabled={!isConnected}
-          >
-            <Send className="size-4" />
-          </Button>
-        )}
-      </form>
+          />
+          {isConnected && newMessage.trim() && (
+            <Button
+              className="aspect-square rounded-full animate-in fade-in slide-in-from-right-4 duration-300"
+              type="submit"
+              disabled={!isConnected}
+            >
+              <Send className="size-4" />
+            </Button>
+          )}
+        </form>
+      )}
     </div>
   )
 }

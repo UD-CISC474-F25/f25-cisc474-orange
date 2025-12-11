@@ -32,7 +32,7 @@ export const Route = createFileRoute('/chat/$matchId')({
 });
 
 function RouteComponent() {
-  const { user: CurrentUser, isLoading: authLoading} = useAuth();
+  const { user: CurrentUser, isLoading: authLoading } = useAuth();
 
   const supabase = createClient();
   const channelRef = useRef<RealtimeChannel | null>(null);
@@ -42,11 +42,7 @@ function RouteComponent() {
 
   const { data: match, isLoading: matchLoading } = useMatch(matchId);
 
-  const {
-    data: messages,
-    isLoading: messagesLoading,
-    error: messagesError,
-  } = useMessages(matchId);
+  const { data: messages } = useMessages(matchId);
 
   const storeMessage = useStoreMessage();
   const [chatMessages, setChatMessages] = useState<MessageOut[]>([]);
@@ -74,18 +70,23 @@ function RouteComponent() {
 
     channel.on('broadcast', { event: 'new_message' }, (payload) => {
       const msg = payload.payload as MessageOut;
-    
-      setChatMessages((prev) =>
-        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
-      );
 
-    });
-
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        console.log('Realtime channel ready:', `chat-${matchId}`);
+      // Skip if this message is from the current user (we already added it via API refetch)
+      if (msg.sender?.id === CurrentUser?.id) {
+        return;
       }
+
+      setChatMessages((prev) => {
+        // Check if message already exists
+        if (prev.some((m) => m.id === msg.id)) {
+          return prev;
+        }
+        return [...prev, msg];
+      });
+
     });
+
+    channel.subscribe();
 
     return () => {
       channel.unsubscribe();
@@ -98,26 +99,21 @@ function RouteComponent() {
       console.warn('Missing user or match');
       return;
     }
-  
+
     const receiverId =
       match.initiator.id === CurrentUser.id
         ? match.receiver.id
         : match.initiator.id;
-  
+
     try {
-      console.log(' Sending:', content);
-  
       const saved = await storeMessage.mutateAsync({
         content,
         matchId,
         senderId: CurrentUser.id,
         receiverId,
       });
-  
-      console.log(' Saved:', saved);
-  
-      setChatMessages((prev) => [...prev, saved]);
 
+      // Broadcast to other user
       await channelRef.current?.send({
         type: 'broadcast',
         event: 'new_message',
@@ -133,51 +129,38 @@ function RouteComponent() {
   // NOTE: Requires otherUser.id to be available
   // If match.data doesn't load, this will show an error
   const handleSubmitReview = async (rating: number, comment: string) => {
-    console.log('handleSubmitReview called with:', { rating, comment });
-
     if (authLoading) {
       console.warn('Auth still loading');
       return;
     }
-  
+
     if (!CurrentUser || !match) {
       console.warn('Missing user or match');
       return;
     }
-    // Validate we have the other user's ID
+
     if (!match || !CurrentUser) {
       console.error('Missing match or current user data');
       alert('Cannot submit review - please try refreshing the page.');
       return;
     }
 
-    // Get the other user's ID from the match table
     const otherUserId =
       match.initiator.id === CurrentUser.id
         ? match.receiver.id
         : match.initiator.id;
 
-    console.log('Current user ID:', CurrentUser.id);
-    console.log('Other user ID:', otherUserId);
-
-
     try {
-      console.log('Submitting review to API for user:', otherUserId);
-
-      const result = await createReview.mutateAsync({
-        revieweeId: otherUserId, // ID of person being reviewed (from match table)
+      await createReview.mutateAsync({
+        revieweeId: otherUserId,
         rating,
         comment: comment || undefined,
       });
 
-      console.log('Review API response:', result);
-
-      // Close modal on success
       setIsReviewModalOpen(false);
       alert('Review submitted successfully!');
     } catch (error: any) {
       console.error('Review submission error:', error);
-      console.error('Error details:', error.response?.data || error.message);
 
       if (error.message?.includes('already reviewed')) {
         alert('You have already reviewed this user!');
@@ -185,24 +168,7 @@ function RouteComponent() {
         alert(`Failed to submit review: ${error.message || 'Unknown error'}`);
       }
     }
-  };
-
-  // console.log('match.data:', match.data);
-  // console.log('otherUser:', otherUser);
-  // console.log('isReviewModalOpen:', isReviewModalOpen);
-  // console.log('Will render modal?', Boolean(otherUser));
-
-  useEffect(() => {
-    console.log('RAW messages from API:', messages);
-    console.log('messagesLoading:', messagesLoading);
-    console.log('messagesError:', messagesError);
-  }, [messages, messagesLoading, messagesError]);
-
-  console.log('other user name', otherUser?.name);
-  console.log('matchId value:', matchId);
-  console.log('match ', match);
-
-  if (matchLoading || !match || !CurrentUser) {
+  }; if (matchLoading || !match || !CurrentUser) {
     return <div>Loading...</div>;
   }
 
@@ -254,13 +220,14 @@ function RouteComponent() {
             username={CurrentUser?.name || 'You'}
             messages={chatMessages.map((m) => {
               const isMine = m.sender?.id === CurrentUser.id;
-          
+              const displayName = isMine ? (CurrentUser.name || 'You') : 'Them';
+
               return {
                 id: m.id,
                 content: m.content,
                 createdAt: new Date(m.sentAt).toISOString(),
                 user: {
-                  name: isMine ? CurrentUser.name : 'Them',
+                  name: displayName,
                 },
               };
             })}
@@ -268,41 +235,41 @@ function RouteComponent() {
           />
           {/*input form*/}
           <form
-  onSubmit={(e) => {
-    e.preventDefault();
+            onSubmit={(e) => {
+              e.preventDefault();
 
-    if (!input.trim()) return;
+              if (!input.trim()) return;
 
-    handleSendMessage(input.trim());
-    setInput('');
-  }}
-  className="flex gap-2 pt-2 border-t border-white/10"
->
-  <input
-    value={input}
-    onChange={(e) => setInput(e.target.value)}
-    placeholder="Type a message…"
-    className="
+              handleSendMessage(input.trim());
+              setInput('');
+            }}
+            className="flex gap-2 pt-2 border-t border-white/10"
+          >
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Type a message…"
+              className="
       flex-1 px-4 py-2 rounded-lg
     bg-slate-900 text-white caret-white
     placeholder-gray-400
     outline-none focus:ring focus:ring-cyan-500/40
     "
-  />
+            />
 
-  <button
-    type="submit"
-    className="
+            <button
+              type="submit"
+              className="
       px-4 py-2 rounded-lg
       bg-linear-to-r from-cyan-500 to-blue-500
       text-white font-semibold
       hover:opacity-90
     "
-  >
-    Send
-  </button>
-</form>
-    
+            >
+              Send
+            </button>
+          </form>
+
         </div>
       </div>
 
@@ -317,14 +284,6 @@ function RouteComponent() {
   );
 }
 
-interface ChatMessage {
-  id: string;
-  content: string;
-  user: {
-    name: string;
-  };
-  createdAt: string;
-}
 //get match info
 function useMatch(matchId: string) {
   return useApiQuery<MatchOut>(['matches', matchId], `/matches/${matchId}`, {
@@ -343,9 +302,11 @@ function useMessages(matchId: string) {
 }
 
 function useStoreMessage() {
+  const { matchId } = Route.useParams();
   return useApiMutation<MessageCreateIn, MessageOut>({
     path: '/messages',
     method: 'POST',
+    invalidateKeys: [['messages', matchId]],
   });
 }
 

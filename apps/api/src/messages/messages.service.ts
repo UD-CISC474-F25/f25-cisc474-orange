@@ -16,7 +16,14 @@ export class MessagesService {
     }
 
     createMessage(messageData: MessageCreateIn) {
-        return this.prisma.message.create({ data: messageData });
+        return this.prisma.message.create({
+            data: messageData,
+            include: {
+                sender: true,
+                receiver: true,
+                match: true
+            }
+        });
     }
 
     async findByMatchId(matchId: string) {
