@@ -94,7 +94,6 @@ function RouteComponent() {
 
   // Send + broadcast
   const handleSendMessage = async (content: string) => {
-
     if (!CurrentUser || !match) {
       console.warn('Missing user or match');
       return;
