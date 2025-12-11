@@ -252,21 +252,19 @@ function RouteComponent() {
             key={matchId}
             roomName={`chat-${matchId}`}
             username={CurrentUser?.name || 'You'}
-            messages={chatMessages.map((m) => ({
-              id: m.id,
-              content: m.content,
-              createdAt: new Date(m.sentAt).toISOString(),
-              user: {
-                id: m.sender?.id,
-                name:
-                  m.sender?.id === CurrentUser.id
-                    ? CurrentUser.name
-                    : (otherUser?.name ?? 'Them'),
-              },
-            }))}
+            messages={chatMessages.map((m) => {
+              const isMine = m.sender?.id === CurrentUser.id;
+          
+              return {
+                id: m.id,
+                content: m.content,
+                createdAt: new Date(m.sentAt).toISOString(),
+                user: {
+                  name: isMine ? CurrentUser.name : 'Them',
+                },
+              };
+            })}
             showInput={false}
-            
-            
           />
           {/*input form*/}
           <form
