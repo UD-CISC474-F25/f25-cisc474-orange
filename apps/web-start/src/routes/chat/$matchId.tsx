@@ -75,9 +75,9 @@ function RouteComponent() {
     channel.on('broadcast', { event: 'new_message' }, (payload) => {
       const msg = payload.payload as MessageOut;
     
-      if (msg.sender.id === CurrentUser?.id) return;
-    
-      setChatMessages((prev) => [...prev, msg]);
+      setChatMessages((prev) =>
+        prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+      );
 
     });
 
@@ -247,7 +247,7 @@ function RouteComponent() {
           </div>
         </div>
 
-        <div className="bg-card text-card-foreground border border-border rounded-xl shadow-xl p-4">
+        <div>
           <RealtimeChat
             key={matchId}
             roomName={`chat-${matchId}`}
