@@ -57,5 +57,5 @@ function RouteComponent() {
         })();
     }, [authLoading, dbLoading, auth0User, dbUser]);
 
-    return <div>Loading...</div>;
+    return <div>Waking up server... The backend is hosted on Render's free tier and may take 1-2 minutes to wake up after being idle.</div>;
 }
